@@ -564,7 +564,8 @@ lj.onchange=e=>{const t=e.target;
  toggle()};
 lj.onsubmit=e=>{e.preventDefault();const f=e.target,k=f.dataset.k,r={id:Date.now().toString(36)};
  new FormData(f).forEach((v,n)=>{if(f.querySelector(`[name="${n}"]`).type==='checkbox')(r[n]||=[]).push(v);else r[n]=v});
- if(daily.includes(k))S.log[k]=L(k).filter(x=>x.date!==r.date);
+ if(r.isPuasa!=='Ya')delete r.puasa; if(r.isSunnah!=='Ya')delete r.sunnah;
+                if(daily.includes(k))S.log[k]=L(k).filter(x=>x.date!==r.date);
  L(k).push(r);save();alert('Tersimpan!')};
 lj.onclick=e=>{const d=e.target.dataset;
  if(d.view){view=d.view;draw()}
