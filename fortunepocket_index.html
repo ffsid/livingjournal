@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fortune’s Pocket</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#7d9bb5;--soft:#d9e5ee;--cream:#f7f0e1;--paper:#fffaf0;--ink:#33363d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:500 14px/1.5 Poppins,system-ui,sans-serif}
+h1,h2,h3{font-family:Fredoka,Poppins,sans-serif;margin:0 0 8px}
+main,header{max-width:960px;margin:auto;padding:16px}
+header,.row,nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+input,select,button{font:inherit;color:var(--ink);border:2px solid var(--soft);border-radius:14px;padding:9px 12px;background:#fff;min-width:0;max-width:100%}
+button{cursor:pointer;font-weight:700}
+.main{background:var(--ink);border-color:var(--ink);color:#fff}
+nav{justify-content:flex-start;margin-bottom:14px}
+nav button.on{background:var(--blue);border-color:var(--blue)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.box{background:var(--paper);border-radius:24px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+label{display:grid;gap:3px;font-size:12px;font-weight:600}
+.stat{border-radius:20px;padding:14px;background:var(--soft)}
+.stat b{display:block;font:700 23px Fredoka,sans-serif}
+.pocket{position:relative;border-radius:26px 26px 18px 18px;padding:16px 18px 38px;margin-top:-22px;box-shadow:0 -5px 14px #33363d22;border-top:3px dashed #fff9}
+.pocket:first-of-type{margin-top:0}
+.pocket h3{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:20px}
+.pocket h3 .nm{flex:1;width:0;min-width:140px;text-align:left;font:700 18px Fredoka,sans-serif}
+.pocket h3 input{width:135px;text-align:right;font-weight:700;background:#fffa;padding:3px 9px}
+.bar{height:13px;border-radius:9px;background:#fff;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:9px}
+.over i{background:#b4443c}
+.tx{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px dashed var(--soft);padding:10px 0}
+.tx button{padding:3px 10px;font-size:12px}
+.donut{width:190px;height:190px;border-radius:50%;margin:auto}
+.cols{display:flex;align-items:flex-end;gap:5px;height:170px;overflow-x:auto}
+.cols div{flex:1 0 34px;text-align:center;font-size:10px}
+.cols i{display:block;background:var(--blue);border-radius:8px 8px 0 0}
+#login{max-width:400px;margin:8vh auto;text-align:center}
+#login input,#login button{width:100%;margin-top:8px}
+[hidden]{display:none!important}
+.art{width:100%;height:64px;align-self:end;background:#d9e5ee;border-radius:14px}
+.art text{font:700 9px Fredoka,sans-serif;text-anchor:middle;fill:#33363d;stroke:none}
+.card{animation:pop 2.4s ease-in-out infinite}.k2{animation-delay:.25s}.k3{animation-delay:.5s}
+.eyes{transform-origin:101px 52px;animation:blink 3.5s infinite}
+.drop{animation:into 2.4s ease-in infinite both}.d2{animation-delay:1.2s}
+.d2{--x:-52px}
+@keyframes pop{0%,100%,60%{transform:translateY(8px)}30%{transform:translateY(-12px)}}
+@keyframes into{0%{opacity:0;transform:translate(0,-6px)}15%{opacity:1}75%{opacity:1;transform:translate(var(--x,52px),24px)}90%,100%{opacity:0;transform:translate(var(--x,52px),34px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.art *{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="login" class="box">
+  <h1>👛 Fortune’s Pocket</h1>
+  <p>Halo, bestie! Bikin akun dulu, atau masuk kalau sudah punya.</p>
+  <div class="row" style="justify-content:center"><button id="tabReg">Buat akun</button><button id="tabIn">Masuk</button></div>
+  <input id="em" type="email" placeholder="Email kamu" aria-label="Email" autocomplete="email">
+  <input id="pw" type="password" placeholder="Password (min. 6 karakter)" aria-label="Password">
+  <input id="pw2" type="password" placeholder="Ulangi password" aria-label="Ulangi password" autocomplete="new-password">
+  <button class="main" id="btnEmail"></button>
+  <button id="btnGoogle" hidden>Masuk pakai Google</button>
+  <p id="msg" role="status"></p>
+</main>
+
+<div id="app" hidden>
+<header><h1>👛 Fortune’s Pocket</h1><div class="row"><span id="who"></span><button id="out">Keluar</button></div></header>
+<main>
+<nav><button data-p="home" class="on">Beranda</button><button data-p="hist">Riwayat</button><button data-p="stat">Statistik</button><button data-p="prof">Profil</button></nav>
+
+<section id="prof" hidden>
+  <form class="box" id="profForm">
+    <h2 id="profTitle"></h2>
+    <p>Akun: <strong id="profEmail"></strong></p>
+    <div class="grid">
+      <label>Avatar<select id="pAvatar"><option>🐱</option><option>🐰</option><option>🐻</option><option>🦊</option><option>🐸</option><option>🌷</option></select></label>
+      <label>Nama<input id="pName" required maxlength="40" placeholder="Nama panggilanmu"></label>
+      <label>Status<select id="pJob"><option>Pelajar / Mahasiswa</option><option>Karyawan</option><option>Freelancer</option><option>Wirausaha</option><option>Lainnya</option></select></label>
+      <label>Gaji / uang bulanan (Rp)<input type="number" id="pSalary" min="0" required></label>
+      <label>Target keuanganmu<input id="pGoal" maxlength="80" placeholder="Dana darurat, liburan, dll."></label>
+    </div>
+    <p><button class="main" id="profBtn"></button></p>
+    <div id="profMsg" role="status"></div>
+  </form>
+  <div class="box">
+    <h2>Ganti password</h2>
+    <div class="grid">
+      <label>Password lama<input type="password" id="old" autocomplete="current-password"></label>
+      <label>Password baru<input type="password" id="neu" autocomplete="new-password"></label>
+    </div>
+    <p><button id="pPass">Ganti password</button></p>
+    <p id="pMsg" role="status"></p>
+  </div>
+</section>
+<section id="home">
+  <div class="box">
+    <h2>Periode bulan ini</h2>
+    <div class="grid">
+      <label>Dari tanggal<input type="date" id="start"></label>
+      <label>Sampai tanggal<input type="date" id="end"></label>
+      <label>Gaji (Rp)<input type="number" id="salary" min="0"></label>
+      <svg class="art" viewBox="0 0 220 80" role="img" aria-label="Animasi dompet dengan kartu dan koin">
+        <g stroke="#33363d" stroke-width="2">
+          <rect class="card" x="76" y="20" width="44" height="34" rx="6" fill="#efc7d3"/>
+          <rect class="card k2" x="90" y="18" width="44" height="34" rx="6" fill="#f5d98f"/>
+          <rect class="card k3" x="104" y="20" width="44" height="34" rx="6" fill="#bfd4a8"/>
+          <rect x="66" y="34" width="92" height="42" rx="11" fill="#7d9bb5"/>
+          <rect x="134" y="46" width="30" height="17" rx="8" fill="#f7f0e1"/>
+          <circle cx="144" cy="54.5" r="3" fill="#33363d"/>
+          <g class="eyes" fill="#33363d"><circle cx="90" cy="52" r="2.5"/><circle cx="112" cy="52" r="2.5"/></g>
+          <path d="M95 60q6 7 12 0" fill="none" stroke-linecap="round"/>
+          <g class="drop"><circle cx="38" cy="16" r="10" fill="#f5d98f"/><text x="38" y="19.5">Rp</text></g>
+          <g class="drop d2"><circle cx="184" cy="16" r="10" fill="#f5d98f"/><text x="184" y="19.5">Rp</text></g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="grid box" id="summary"></div>
+  <div class="box" id="week" aria-live="polite"></div>
+  <form class="box" id="form">
+    <h2 id="formTitle">Catat transaksi</h2>
+    <div class="grid">
+      <label>Tanggal<input type="date" id="date" required></label>
+      <label>Jenis transaksi<select id="type"><option value="out">Pengeluaran</option><option value="in">Pemasukan</option></select></label>
+      <label>Dompet<select id="wallet"></select></label>
+      <label>Kantong<select id="cat"></select></label>
+      <label>Untuk apa?<input id="note" placeholder="Makan siang" required></label>
+      <label>Jumlah (Rp)<input type="number" id="amount" min="1" required></label>
+    </div>
+    <p class="row" style="justify-content:flex-start"><button class="main">Simpan transaksi</button><button type="button" id="addW">+ Tambah dompet</button><button type="button" id="delW">Hapus dompet terpilih</button></p>
+    <div id="saved" role="status"></div>
+  </form>
+  <h2>Isi kantongmu</h2>
+  <div id="pockets"></div>
+</section>
+
+<section id="filters" class="box" hidden>
+  <div class="grid">
+    <label>Dari<input type="date" id="from"></label>
+    <label>Sampai<input type="date" id="to"></label>
+    <label>Kantong<select id="fcat"></select></label>
+  </div>
+</section>
+<section id="hist" class="box" hidden></section>
+<section id="stat" hidden></section>
+</main>
+</div>
+
+<script>
+/* LOGIN GOOGLE ASLI + SINKRON ANTAR PERANGKAT:
+   buat project di Firebase, lalu tempel config web app-mu di sini.
+   Selama null, website jalan dalam mode demo (data tersimpan di browser ini). */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDzGjmdQ4vn8R5y2HMVz5-mQR090NYnRZs",
+  authDomain: "fortune-s-pocket.firebaseapp.com",
+  projectId: "fortune-s-pocket",
+  storageBucket: "fortune-s-pocket.firebasestorage.app",
+  messagingSenderId: "139320936053",
+  appId: "1:139320936053:web:3acbbf62bc29857dde9a3c",
+  measurementId: "G-4HN5D18VK0"
+};
+
+const CATS = [['nabung','Menabung',2000000,'#a9c1d6'],['kost','Kost',750000,'#f1dfb6'],['transport','Transport',220000,'#c3d9cf'],['food','Food & Groceries',1000000,'#f2c9b5'],['net','Internet',100000,'#cfcbe6'],['skin','Skin & Personal Care',250000,'#efc7d3'],['fun','Fun Money',200000,'#f5d98f'],['kaya','Dana Kekayaan',300000,'#bfd4a8'],['sedekah','Sedekah',100000,'#b6dce0'],['servis','Service Motor / Sisa Anggaran',277870,'#c9ced6']];
+const $ = id => document.getElementById(id);
+const rp = n => (n<0?'−':'') + 'Rp ' + Math.abs(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const fresh = () => ({names:{},start:'2026-12-21',end:'2027-01-20',salary:5197870,wallets:['Jago','BSI','SPay','GoPay','Tunai','Lainnya'],budget:Object.fromEntries(CATS.map(c=>[c[0],c[2]])),tx:[]});
+let userEmail = '', S, key, ref, auth, unsub, editId = null;
+const mem = {};
+const store = {
+  get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch(e){mem[k]=v;return false}}
+};
+
+function save(){
+  const fail = () => $('saved').textContent = 'Ups, data belum tersimpan permanen. Cek koneksi atau pengaturan browser ya.';
+  if (ref) ref.set(S).catch(fail); else if (!store.set(key, JSON.stringify(S))) fail();
+  render();
+}
+function enter(email){
+  userEmail = email;
+  $('login').hidden = true; $('app').hidden = false;
+  $('start').value=S.start; $('end').value=S.end; $('salary').value=S.salary;
+  $('from').value=S.start; $('to').value=S.end; $('date').value=today();
+  render();
+  fillProfile();
+  show(S.profile ? 'home' : 'prof');
+}
+const sum = a => a.reduce((t,x)=>t+x.amount,0);
+const catOf = id => CATS.find(c=>c[0]===id);
+const catLabel = id => S.names[id] || catOf(id)[1];
+
+function fillProfile(){
+  const p = S.profile || {};
+  $('profEmail').textContent = userEmail;
+  $('pAvatar').value=p.avatar||'🐱'; $('pName').value=p.name||''; $('pJob').value=p.job||'Pelajar / Mahasiswa';
+  $('pSalary').value=S.salary; $('pGoal').value=p.goal||'';
+  $('profTitle').textContent = S.profile ? 'Profil akunmu' : 'Kenalan dulu, yuk!';
+  $('profBtn').textContent = S.profile ? 'Simpan profil' : 'Buat profil dan mulai';
+  $('profMsg').textContent = '';
+}
+
+function render(){
+  $('who').textContent = S.profile ? `${S.profile.avatar} Hai, ${S.profile.name}!` : userEmail;
+  const inRange = S.tx.filter(t=>t.date>=S.start && t.date<=S.end);
+  const period = inRange.filter(t=>t.type!=='in'), income = sum(inRange.filter(t=>t.type==='in'));
+  const used = id => sum(period.filter(t=>t.cat===id));
+  const saved = used('nabung'), spent = sum(period)-saved;
+  const free = S.salary + income - Object.values(S.budget).reduce((a,b)=>a+b,0);
+  $('summary').innerHTML = [['Gaji',S.salary,income?'Pemasukan tambahan '+rp(income):''],['Sudah terpakai',spent,'Tabungan '+rp(saved)+' dihitung terpisah'],['Sisa uang makan',S.budget.food-used('food')],['Belum dialokasikan',free,free<0?'Alokasi melebihi gaji, atur lagi yuk':'']]
+    .map(([l,v,h])=>`<div class="stat">${l}<b>${rp(v)}</b><small>${h||''}</small></div>`).join('');
+
+  const DAY = 864e5, len = Math.round((Date.parse(S.end)-Date.parse(S.start))/DAY)+1;
+  const day = Math.round((Date.parse(today())-Date.parse(S.start))/DAY)+1;
+  const totalB = Object.values(S.budget).reduce((a,b)=>a+b,0);
+  const pctOf = (a,b) => b ? Math.round(a/b*100) : 0;
+  let title, body = '';
+  if (!len) title = 'Isi tanggal periode dulu ya';
+  else if (day<1) title = 'Periodenya belum mulai';
+  else if (day>len) title = 'Periode ini sudah selesai, yuk atur tanggal baru';
+  else {
+    // minggu ke-4 menampung sisa hari di akhir periode
+    title = `Sekarang minggu ke-${Math.min(4,Math.ceil(day/7))}, hari ke-${day} dari ${len}`;
+    const time = day/len, warn = [];
+    CATS.forEach(([id,name])=>{
+      if(id==='nabung') return;
+      const b=S.budget[id], u=used(id), left=b-u;
+      const daily = ['transport','food','skin','fun'].includes(id); // pos tagihan sekali bayar tidak dihitung per hari
+      if(left<0) warn.push(`<li><strong>${esc(catLabel(id))}</strong> sudah kelewat ${rp(-left)}. Rem dulu ya!</li>`);
+      else if(daily && b && u/b > time+0.1) warn.push(`<li><strong>${esc(catLabel(id))}</strong> sudah ${pctOf(u,b)}% padahal periode baru jalan ${pctOf(day,len)}%. Maksimal sekitar ${rp(Math.floor(left/(len-day+1)))} per hari ya.</li>`);
+    });
+    body = warn.length ? `<p>Yang perlu lebih hemat:</p><ul>${warn.join('')}</ul>` : '<p>Aman, belum ada kantong yang boros. Pertahankan ya!</p>';
+  }
+  $('week').innerHTML = `<h2>${title}</h2><p>Uang masuk yang sudah dibagi ke kantong: <strong>${pctOf(totalB,S.salary+income)}%</strong>. Total isi kantong yang sudah terealisasi: <strong>${pctOf(sum(period),totalB)}%</strong>.</p><div class="bar" style="background:var(--soft)"><i style="width:${Math.min(100,pctOf(sum(period),totalB))}%"></i></div>${body}`;
+
+  $('pockets').innerHTML = CATS.map(([id,name,,color])=>{
+    const b=S.budget[id], u=used(id), pct=b?Math.round(u/b*100):0, save_=id==='nabung', left=b-u;
+    return `<div class="pocket" style="background:${color}"><h3><input class="nm" maxlength="40" data-n="${id}" value="${esc(catLabel(id))}" aria-label="Nama kantong"><input type="number" min="0" data-b="${id}" value="${b}" aria-label="Alokasi ${esc(catLabel(id))} dalam rupiah"></h3>
+    <div>${save_?'Ditabung':'Terpakai'} <strong>${rp(u)}</strong>, ${left<0?(save_?'lebih dari target ':'kelewat ')+rp(Math.abs(left)):'tersisa '+rp(left)}</div>
+    <div class="bar ${left<0&&!save_?'over':''}"><i style="width:${Math.min(pct,100)}%"></i></div><small>${pct}% ${save_?'tercapai':'terpakai'}</small></div>`}).join('');
+
+  const opts = (el,list)=>{const v=el.value; el.innerHTML=list.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join(''); if(list.some(x=>x[0]===v)) el.value=v};
+  opts($('wallet'), S.wallets.map(w=>[w,w]));
+  opts($('cat'), CATS.map(c=>[c[0],catLabel(c[0])]));
+  opts($('fcat'), [['','Semua kantong'],...CATS.map(c=>[c[0],catLabel(c[0])])]);
+  renderList();
+}
+
+let shown = [];
+async function download(){
+  if(!shown.length) return alert('Belum ada transaksi di rentang tanggal ini.');
+  if(!window.ExcelJS) try{
+    await new Promise((ok,no)=>{const x=document.createElement('script'); x.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; x.onload=ok; x.onerror=()=>{x.remove();no()}; document.head.append(x)});
+  }catch(e){return alert('Gagal menyiapkan file Excel. Cek internet lalu coba lagi ya.')}
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Riwayat',{views:[{state:'frozen',ySplit:4}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  ws.columns = [14,16,30,40,15,20].map(width=>({width}));
+  const fill = c => ({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const line = {style:'thin',color:{argb:'FFB9CAD8'}}, border={top:line,bottom:line,left:line,right:line};
+  const money = '"Rp" #,##0;-"Rp" #,##0';
+  ws.addRow(['Riwayat Transaksi Fortune’s Pocket']).font={bold:true,size:16}; ws.mergeCells('A1:F1');
+  ws.addRow([`Periode ${$('from').value||'awal'} s.d. ${$('to').value||'akhir'}, akun ${userEmail}`]); ws.mergeCells('A2:F2');
+  ws.addRow([]);
+  const head = ws.addRow(['Tanggal','Dompet','Kantong','Keterangan','Jenis','Jumlah']);
+  head.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill=fill('FF33363D'); c.border=border});
+  [...shown].reverse().forEach((t,i)=>{
+    const r = ws.addRow([new Date(t.date+'T00:00:00Z'),t.wallet,t.type==='in'?'-':catLabel(t.cat),t.note,t.type==='in'?'Pemasukan':'Pengeluaran',t.amount]);
+    r.eachCell(c=>{c.border=border; c.alignment={vertical:'top',wrapText:true}; if(i%2) c.fill=fill('FFF7F0E1')});
+    r.getCell(1).numFmt='dd/mm/yyyy'; r.getCell(6).numFmt=money;
+  });
+  ws.autoFilter = `A4:F${ws.rowCount}`;
+  const inc = sum(shown.filter(t=>t.type==='in')), out = sum(shown)-inc;
+  ws.addRow([]);
+  [['Total pemasukan',inc],['Total pengeluaran',out],['Selisih',inc-out]].forEach(([l,v])=>{
+    const r = ws.addRow(['','','','',l,v]);
+    [5,6].forEach(n=>{const c=r.getCell(n); c.font={bold:true}; c.fill=fill('FFD9E5EE'); c.border=border});
+    r.getCell(6).numFmt=money;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download = `riwayat-fortunes-pocket_${$('from').value||'awal'}_sd_${$('to').value||'akhir'}.xlsx`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+function renderList(){
+  const list = S.tx.filter(t=>(!$('from').value||t.date>=$('from').value) && (!$('to').value||t.date<=$('to').value) && (!$('fcat').value||t.cat===$('fcat').value))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+  shown = list;
+  const out = list.filter(t=>t.type!=='in'), inc = sum(list)-sum(out);
+  const catName = t => t.type==='in' ? 'Pemasukan' : catLabel(t.cat);
+  $('hist').innerHTML = `<h2>Riwayat transaksi</h2><p><button class="main" data-csv="1">Unduh riwayat (Excel)</button></p><p>${list.length} transaksi. Pengeluaran ${rp(sum(out))}, pemasukan ${rp(inc)}</p>` + (list.map(t=>
+    `<div class="tx"><div><strong>${esc(t.note)}</strong><br><small>${t.date}, ${esc(catName(t))}, ${t.type==='in'?'ke':'dari'} ${esc(t.wallet)}</small></div><div><strong>${t.type==='in'?'+':'−'} ${rp(t.amount)}</strong> <button data-edit="${t.id}">Ubah</button> <button data-del="${t.id}">Hapus</button></div></div>`).join('') || '<p>Belum ada transaksi di filter ini. Catat dulu di Beranda ya!</p>');
+
+  const total = sum(out);
+  const group = f => Object.entries(out.reduce((o,t)=>(o[f(t)]=(o[f(t)]||0)+t.amount,o),{}));
+  const cats = group(t=>t.cat).sort((a,b)=>b[1]-a[1]), days = group(t=>t.date).sort();
+  let at = 0;
+  const slices = cats.map(([id,v])=>`${catOf(id)[3]} ${at}% ${at+=v/total*100}%`).join(',');
+  const max = Math.max(1,...days.map(d=>d[1]));
+  const rows = (data,label,color) => data.map(([k,v])=>`<p>${esc(label(k))}: <strong>${rp(v)}</strong> (${Math.round(v/total*100)}%)</p><div class="bar" style="background:var(--soft)"><i style="width:${v/total*100}%;background:${color(k)}"></i></div>`).join('');
+  $('stat').innerHTML = !total ? `<div class="box">Grafiknya muncul setelah ada pengeluaran di filter ini. Pemasukan: ${rp(inc)}</div>` :
+    `<div class="grid box"><div class="stat">Total pengeluaran<b>${rp(total)}</b></div><div class="stat">Total pemasukan<b>${rp(inc)}</b></div><div class="stat">Rata-rata pengeluaran per hari<b>${rp(Math.round(total/days.length))}</b></div><div class="stat">Kantong terbesar<b style="font-size:18px">${esc(catLabel(cats[0][0]))}</b></div></div>
+    <div class="box"><h2>Porsi per kantong</h2><div class="donut" role="img" aria-label="Diagram porsi per kantong" style="background:conic-gradient(${slices})"></div>${rows(cats,k=>catLabel(k),k=>catOf(k)[3])}</div>
+    <div class="box"><h2>Harian</h2><div class="cols">${days.map(([d,v])=>`<div title="${rp(v)}">${Math.round(v/1000)}rb<i style="height:${v/max*125}px"></i>${d.slice(8)}/${d.slice(5,7)}</div>`).join('')}</div></div>
+    <div class="box"><h2>Pengeluaran per dompet</h2>${rows(group(t=>t.wallet),k=>k,()=>'#7d9bb5')}</div>`;
+}
+
+function show(p){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  ['home','hist','stat','prof'].forEach(i=>$(i).hidden=i!==p);
+  $('filters').hidden = p!=='hist' && p!=='stat';
+  document.querySelector('nav').hidden = !S.profile; // menu muncul setelah profil dibuat
+}
+document.querySelector('nav').onclick = e => {
+  const p = e.target.dataset.p; if(!p) return;
+  if(p==='prof') fillProfile();
+  show(p);
+};
+$('profForm').onsubmit = e => {
+  e.preventDefault();
+  const name=$('pName').value.trim(), isNew=!S.profile;
+  if(!name) return $('profMsg').textContent='Isi namamu dulu ya.';
+  S.profile={avatar:$('pAvatar').value,name,job:$('pJob').value,goal:$('pGoal').value.trim()};
+  S.salary=Math.max(0,Number($('pSalary').value)); $('salary').value=S.salary;
+  save(); fillProfile();
+  if(isNew) show('home'); else $('profMsg').textContent='Profil tersimpan!';
+};
+['from','to','fcat'].forEach(i=>$(i).onchange=renderList);
+['start','end','salary'].forEach(i=>$(i).onchange=()=>{
+  S[i] = i==='salary' ? Math.max(0,Number($(i).value)) : $(i).value;
+  if(S.start>S.end){S.end=S.start; $('end').value=S.end}
+  $('from').value=S.start; $('to').value=S.end; save();
+});
+$('pockets').onchange = e => {
+  const {b,n} = e.target.dataset;
+  if(n) S.names[n]=e.target.value.trim(); // dikosongkan = kembali ke nama awal
+  else S.budget[b]=Math.max(0,Number(e.target.value));
+  save();
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const t = {id:editId||Date.now().toString(36),date:$('date').value,type:$('type').value,wallet:$('wallet').value,cat:$('type').value==='in'?'':$('cat').value,note:$('note').value.trim(),amount:Number($('amount').value)};
+  S.tx = S.tx.filter(x=>x.id!==t.id).concat(t);
+  editId=null; $('formTitle').textContent='Catat transaksi';
+  $('note').value=$('amount').value='';
+  $('saved').textContent = t.date<S.start||t.date>S.end ? 'Tersimpan. Tanggalnya di luar periode, jadi belum mengurangi kantong.' : 'Sip, transaksi tersimpan!';
+  save();
+};
+$('hist').onclick = e => {
+  const {edit,del,csv} = e.target.dataset;
+  if(csv) download();
+  if(del && confirm('Hapus transaksi ini?')){S.tx=S.tx.filter(t=>t.id!==del); save()}
+  if(edit){
+    const t=S.tx.find(x=>x.id===edit); editId=edit;
+    ['date','wallet','note','amount'].forEach(k=>$(k).value=t[k]);
+    if(t.cat) $('cat').value=t.cat;
+    $('type').value=t.type||'out'; $('type').onchange();
+    if($('wallet').value!==t.wallet){$('wallet').add(new Option(t.wallet,t.wallet)); $('wallet').value=t.wallet}
+    $('formTitle').textContent='Ubah transaksi';
+    document.querySelector('[data-p=home]').click(); $('form').scrollIntoView();
+  }
+};
+$('type').onchange = () => $('cat').disabled = $('type').value==='in'; // pemasukan tidak memakai kantong
+$('addW').onclick = () => {
+  const w=(prompt('Nama dompet baru:')||'').trim();
+  if(w && !S.wallets.includes(w)){S.wallets.push(w); save(); $('wallet').value=w}
+};
+$('delW').onclick = () => {
+  const w=$('wallet').value;
+  if(S.wallets.length>1 && confirm('Hapus dompet '+w+'? Riwayatnya tetap ada.')){S.wallets=S.wallets.filter(x=>x!==w); save()}
+};
+
+const say = m => $('msg').textContent = m;
+const pSay = m => $('pMsg').textContent = m;
+let reg = true;
+function mode(r){
+  reg=r; $('pw2').hidden=!r;
+  $('tabReg').classList.toggle('main',r); $('tabIn').classList.toggle('main',!r);
+  $('btnEmail').textContent = r?'Buat akun':'Masuk';
+  $('pw').autocomplete = r?'new-password':'current-password';
+  say('');
+}
+$('tabReg').onclick=()=>mode(true); $('tabIn').onclick=()=>mode(false);
+$('em').onkeydown=$('pw').onkeydown=$('pw2').onkeydown=e=>{ if(e.key==='Enter') $('btnEmail').click() };
+function input(){
+  const email=$('em').value.trim().toLowerCase(), pw=$('pw').value;
+  const err = !email || !$('em').checkValidity() ? 'Isi email yang benar dulu ya.' : pw.length<6 ? 'Password minimal 6 karakter.' :
+    reg && pw!==$('pw2').value ? 'Ulangan passwordnya belum sama.' : '';
+  say(err); return err ? null : {email,pw};
+}
+if(!FIREBASE_CONFIG){
+  // mode demo: akun disimpan di browser, password di-hash (bukan pengganti keamanan server)
+  const hash = async (pw,salt) => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+pw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const account = email => JSON.parse(store.get('fortune-acc:'+email));
+  const setPass = async (email,pw) => { const salt=String(crypto.getRandomValues(new Uint32Array(2))); store.set('fortune-acc:'+email,JSON.stringify({salt,hash:await hash(pw,salt)})) };
+  const match = async (email,pw) => { const a=account(email); return !!a && a.hash===await hash(pw,a.salt) };
+  let me='';
+  const open = email => {
+    me=email; key='fortune:'+email; S=fresh();
+    const raw=store.get(key);
+    if(raw) Object.assign(S,JSON.parse(raw));
+    store.set('fortune-session',email); enter(email);
+  };
+  $('btnEmail').onclick = async () => {
+    const v=input(); if(!v) return;
+    if(reg){
+      if(account(v.email)) return say('Email ini sudah terdaftar. Pilih Masuk ya.');
+      await setPass(v.email,v.pw); open(v.email);
+    } else if(await match(v.email,v.pw)) open(v.email);
+    else say('Email atau password salah, atau akunnya belum dibuat di browser ini.');
+  };
+  $('pPass').onclick = async () => {
+    if($('neu').value.length<6) return pSay('Password baru minimal 6 karakter.');
+    if(!await match(me,$('old').value)) return pSay('Password lama salah.');
+    await setPass(me,$('neu').value); $('old').value=$('neu').value=''; pSay('Password sudah diganti.');
+  };
+  $('out').onclick = () => { store.set('fortune-session',''); location.reload() };
+  const last=store.get('fortune-session');
+  mode(!last);
+  if(last && account(last)) open(last); else say('Mode demo: akun dan data hanya ada di browser ini.');
+} else {
+  mode(true);
+  (async()=>{
+    for(const n of ['app','auth','firestore']) await new Promise((ok,no)=>{const x=document.createElement('script'); x.src=`https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`; x.onload=ok; x.onerror=no; document.head.append(x)});
+    firebase.initializeApp(FIREBASE_CONFIG); auth=firebase.auth();
+    $('btnGoogle').hidden=false;
+    const oops = e => say('Gagal: '+e.message);
+    $('btnGoogle').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(oops);
+    $('btnEmail').onclick = () => {
+      const v=input(); if(!v) return;
+      if(reg) auth.createUserWithEmailAndPassword(v.email,v.pw).catch(oops);
+      else auth.signInWithEmailAndPassword(v.email,v.pw).catch(oops);
+    };
+    $('pPass').onclick = async () => {
+      try{
+        const u=auth.currentUser;
+        await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$('old').value));
+        await u.updatePassword($('neu').value);
+        $('old').value=$('neu').value=''; pSay('Password sudah diganti.');
+      }catch(e){ pSay('Gagal ganti password (akun Google diatur lewat Google): '+e.message) }
+    };
+    $('out').onclick = async () => { await auth.signOut(); location.reload() };
+    auth.onAuthStateChanged(u=>{
+      if(unsub) unsub();
+      if(!u) return;
+      ref=firebase.firestore().collection('users').doc(u.uid);
+      unsub=ref.onSnapshot(d=>{
+        if(!d.exists && d.metadata.fromCache) return;
+        S=Object.assign(fresh(),d.data());
+        if($('app').hidden) enter(u.email); else render();
+      },oops);
+    });
+  })().catch(()=>say('Gagal memuat Firebase. Cek internet lalu refresh.'));
+}
+</script>
+</body>
+</html>
