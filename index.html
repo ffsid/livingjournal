@@ -566,7 +566,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.val
  mn.innerHTML=P.map(p=>`<button data-go="${p}" class="${p===page?'on':''}">${p}</button>`).join('');
  lj.hidden=page==='Keuangan'||page==='Profil';
  if(lj.hidden)return;
- lj.innerHTML=page==='Beranda'?home():page==='Schedule'?schedule():page==='Amal Bloom'?form('amal','Amal hari ini')+dzikir()+list('amal')+unduh('amal'):page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
+ lj.innerHTML=page==='Beranda'?home():page==='Schedule'?schedule():page==='Amal Bloom'?form('amal','Amal hari ini')+dzikir()+statAmal()+list('amal')+unduh('amal'):page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
  toggle()}
 function go(p){page=p;const fin=p==='Keuangan';
  document.querySelector(`[data-p=${p==='Profil'?'prof':'home'}]`).click();
