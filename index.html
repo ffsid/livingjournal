@@ -547,7 +547,22 @@ function toggle(){lj.querySelectorAll('form').forEach(f=>{const v=n=>f.elements[
  show('puasa',v('isPuasa')==='Ya');show('sunnah',v('isSunnah')==='Ya');
  const j=v('jenis'),own=!OPT.jenis.includes(j);
  if(f.dataset.k==='olahraga'){['km','pace'].forEach(n=>show(n,own||j==='Lari'||j==='Sepeda'));show('mdpl',own||j==='Mendaki');show('langkah',own||j==='Jalan')}})}
-function draw(){
+let s1=today().slice(0,8)+'01',s2=today();
+function statAmal(){
+ const d=L('amal').filter(r=>r.date>=s1&&r.date<=s2),hari=Math.round((Date.parse(s2)-Date.parse(s1))/864e5)+1;
+ const hitung=a=>{const o={};a.forEach(x=>o[x]=(o[x]||0)+1);return Object.entries(o).map(([k,v])=>`${esc(k)}: ${v}x`).join(', ')||'-'};
+ const jumlah=k=>d.reduce((a,r)=>a+(+r[k]||0),0);
+ const sholat=solat.map(s=>{const a=d.map(r=>r[s]).filter(x=>x&&x!=='-');
+  return `<p>${s}: <b>${a.length}/${hari}</b><progress value="${a.length}" max="${hari}" style="width:100%"></progress><small>${hitung(a)}</small></p>`}).join('');
+ const isi=hari>0?`<p>Terisi <b>${d.length}</b> dari ${hari} hari.</p>${sholat}
+ <p>Puasa sunnah: ${hitung(d.filter(r=>r.isPuasa==='Ya').map(r=>r.puasa))}</p>
+ <p>Sholat sunnah: ${hitung(d.filter(r=>r.isSunnah==='Ya').flatMap(r=>r.sunnah||[]))}</p>
+ <p>Amal baik: ${hitung(d.flatMap(r=>r.baik||[]))}</p>
+ <p>Total sedekah: <b>${rp(jumlah('sedekah'))}</b></p>
+ ${dz().map((z,i)=>`<p>${esc(z.n)}: <b>${jumlah('dz'+i)}</b> kali</p>`).join('')}`:'<p>Tanggal "Dari" harus sebelum "Sampai".</p>';
+ return `<div class="box"><h2>Statistik amal</h2><div class="grid"><label>Dari<input type="date" data-s="1" value="${s1}"></label><label>Sampai<input type="date" data-s="2" value="${s2}"></label></div>${isi}</div>`}
+document.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||!v)return;if(k==='1')s1=v;else s2=v;draw()});
+  function draw(){
  mn.innerHTML=P.map(p=>`<button data-go="${p}" class="${p===page?'on':''}">${p}</button>`).join('');
  lj.hidden=page==='Keuangan'||page==='Profil';
  if(lj.hidden)return;
