@@ -488,7 +488,7 @@ let page='Beranda',view='Bulanan',pick=today(),started=false;
 const mn=document.createElement('div'),lj=document.createElement('section');mn.id='mn';
 const main=document.querySelector('#app main');main.prepend(mn);main.append(lj);
 const L=k=>((S.log||={})[k]||=[]);
-const OPT={posisi:['HR','Guru'],tahap:['Belum apply','Kirim CV','Lolos administrasi','Psikotes','Interview','Offering Letter','Onboarding'],sumber:['Linkedin','Jobstreet','Glints','Threads','Instagram','PPM Nusantara'],kerja:['Membuat laporan','Membuat PPT'],matkul:['Psikologi Sosial'],tipe:['Harian','Mingguan','Bulanan','Peta Tahun'],jenis:['Running','Jogging','Walking','Cycling','Hiking','Badminton','Strength Training','Other'],ringan:['Beberes kamar','Masak','Nyuci'],puasa:['Puasa Nabi Daud','Senin-Kamis','Puasa Syawal','Puasa Arafah'],sunnah:['Duha','Tahajud','Hajat','Taubat','Qabliyah',"Ba'diyah",'Istikharah'],baik:['Menolong orang','Berbakti ke orang tua'],mood:['Senang','Tenang','Sensitif','Sedih','Kesal','Lelah'],aliran:['-','Ringan','Sedang','Deras']};
+const OPT={serah:['Atasan','WA'],posisi:['HR','Guru'],tahap:['Belum apply','Kirim CV','Lolos administrasi','Psikotes','Interview','Offering Letter','Onboarding'],sumber:['Linkedin','Jobstreet','Glints','Threads','Instagram','PPM Nusantara'],kerja:['Membuat laporan','Membuat PPT'],matkul:['Psikologi Sosial'],tipe:['Harian','Mingguan','Bulanan','Peta Tahun'],jenis:['Running','Jogging','Walking','Cycling','Hiking','Badminton','Strength Training','Other'],ringan:['Beberes kamar','Masak','Nyuci'],puasa:['Puasa Nabi Daud','Senin-Kamis','Puasa Syawal','Puasa Arafah'],sunnah:['Duha','Tahajud','Hajat','Taubat','Qabliyah',"Ba'diyah",'Istikharah'],baik:['Menolong orang','Berbakti ke orang tua'],mood:['Senang','Tenang','Sensitif','Sedih','Kesal','Lelah'],aliran:['-','Ringan','Sedang','Deras']};
 const opt=k=>[...OPT[k],...((S.opt||={})[k]||[])];
 const dz=()=>S.dz||=[{n:'Istighfar',t:'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ'},{n:'Doa Nabi Yunus',t:'لَآ اِلٰهَ اِلَّآ اَنْتَ سُبْحٰنَكَ اِنِّيْ كُنْتُ مِنَ الظّٰلِمِيْنَ'},{n:'Doa Nabi Musa',t:'رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ'}];
 const solat=['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
@@ -500,7 +500,7 @@ const ibadah=r=>[...solat.map(s=>[s,s,'sel',['-','Sendiri','Berjamaah','Masjid/M
 const F={
 jadwal:()=>[['time','Jam','time'],['judul','Nama acara/kegiatan'],['tempat','Tempat']],
 road:()=>[['tahun','Tahun','number'],['kuartal','Kuartal','sel',['Q1','Q2','Q3','Q4']],['target','Target/impian']],
-tugas:()=>[['judul','Nama tugas'],['jtugas','Jenis tugas','sel',['Pekerjaan','Kuliah']],['kerja','Jenis pekerjaan','sel','kerja',1],['matkul','Mata kuliah','sel','matkul',1],['deadline','Deadline','date'],['status','Status','sel',['Belum','Selesai']]],
+tugas:()=>[['judul','Nama tugas'],['jtugas','Jenis tugas','sel',['Pekerjaan','Kuliah']],['kerja','Jenis pekerjaan','sel','kerja',1],['matkul','Mata kuliah','sel','matkul',1],['deadline','Deadline','date'],['serah','Diserahkan/disubmit ke','sel','serah',1],['status','Status','sel',['Belum','Selesai']]],
 olahraga:()=>[['jenis','Jenis olahraga','sel','jenis',1],['nama','Nama aktivitas'],['km','Jarak (km)','number'],['menit','Durasi (menit)','number'],['pace','Pace (menit/km)'],['intensitas','Intensitas','sel',['Light','Moderate','Vigorous']],['kalori','Kalori (opsional)','number'],['mdpl','Ketinggian (mdpl)','number'],['langkah','Total langkah','number'],['cat','Catatan']],
 daily:()=>[['bb','Berat badan (kg)','number'],['mood','Mood (1-5)','sel',['-','1','2','3','4','5']],['energi','Energi (1-5)','sel',['-','1','2','3','4','5']],['kondisi','Kondisi tubuh','sel',['-','Baik','Kurang baik','Tidak fit']],['catatan','Catatan harian'],['tminum','Target air (ml)','number'],['minum','Air diminum (ml)','number'],['gelas','Jumlah gelas','number'],['tidur','Waktu tidur','time'],['bangun','Waktu bangun','time'],['durasi','Durasi tidur (jam)','number'],['mutu','Kualitas tidur (1-5)','number'],['langkah','Jumlah langkah','number'],['jalan','Total jalan (menit)','number'],['ringan','Aktivitas ringan','multi','ringan',1],['aktif','Catatan aktivitas'],['rasa','Merasa sehat hari ini?'],['pola','Pola hidup sudah baik?'],['besok','Yang diperbaiki besok']],
 makan:()=>[['waktu','Waktu makan','sel',['Breakfast','Lunch','Dinner','Snack']],['menu','Nama makanan'],['porsi','Jumlah/porsi'],['kalori','Kalori (opsional)','number'],['protein','Protein g (opsional)','number'],['cat','Catatan']],
@@ -576,14 +576,13 @@ function schedule(){
  if(tab==='Roadmap'){const rd=L('road').filter(r=>+r.tahun===rTh),q=['Q1','Q2','Q3','Q4'];
   return menu+`<div class="box"><h2>Roda Tahun</h2><label>Tahun<input type="number" data-th value="${rTh}"></label><div class="roda"><div class="putar">${q.map((x,i)=>`<i style="transform:rotate(${i*90+45}deg) translateY(-95px)">${x}</i>`).join('')}</div><div class="poros">${rTh}</div></div>${q.map(x=>`<div class="box"><b>${x}</b>${rd.filter(r=>r.kuartal===x).map(r=>`<div class="tx"><span>${esc(r.target||'')}</span><button data-del="road:${r.id}">Hapus</button></div>`).join('')||'<p>Belum ada target.</p>'}</div>`).join('')}</div>`+form('road','Tambah target').replace('name="tahun" type="number" step="any" value=""',`name="tahun" type="number" value="${rTh}" required`)+xl}
  if(tab==='Tugas'){const t=[...L('tugas')].sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9'));
-  return menu+form('tugas','Tambah tugas').replace('>Tanggal<','>Tanggal diberikan<')+`<div class="box"><h2>Daftar tugas</h2>${t.map(r=>`<div class="tx"><span><b>${esc(r.judul||'Tugas')}</b><br><small>${esc(r.jtugas)}: ${esc(r.kerja||r.matkul||'')}. Diberikan ${r.date}, deadline ${r.deadline||'-'}</small></span><span><button data-done="${r.id}">${r.status==='Selesai'?'✅ Selesai':'⏳ Belum'}</button><button data-del="tugas:${r.id}">Hapus</button></span></div>`).join('')||'<p>Belum ada tugas.</p>'}</div>`+xl}
+  return menu+form('tugas','Tambah tugas').replace('>Tanggal<','>Tanggal diberikan<')+`<div class="box"><h2>Daftar tugas</h2>${t.map(r=>`<div class="tx"><span><b>${esc(r.judul||'Tugas')}</b><br><small>${esc(r.jtugas)}: ${esc(r.kerja||r.matkul||'')}. Diberikan ${r.date}, deadline ${r.deadline||'-'}<br>Diserahkan ke: ${esc(r.serah||'-')}</small></span><span><label><input type="checkbox" data-done="${r.id}" ${r.status==='Selesai'?'checked':''}> Selesai</label><button data-del="tugas:${r.id}">Hapus</button></span></div>`).join('')||'<p>Belum ada tugas.</p>'}</div>`+xl}
  return menu}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tab){tab=d.tab;draw()}
  if(d.day){pick=d.day;draw()}
- if(d.done){const r=L('tugas').find(x=>x.id===d.done);r.status=r.status==='Selesai'?'Belum':'Selesai';save();draw()}
  if(d.map){const q=b.form.elements.tempat.value.trim();if(q)window.open(peta(q),'_blank');else alert('Tulis nama tempatnya dulu.')}});
-document.addEventListener('change',e=>{if('th' in e.target.dataset){rTh=+e.target.value||rTh;draw()}});
+document.addEventListener('change',e=>{const id=e.target.dataset.done;if(id){L('tugas').find(x=>x.id===id).status=e.target.checked?'Selesai':'Belum';save();draw()}if('th' in e.target.dataset){rTh=+e.target.value||rTh;draw()}});
 let kt='Beranda',ed='',fl={};
 const TAHAP=['Belum apply','Kirim CV','Lolos administrasi','Psikotes','Interview','Offering Letter','Onboarding'];
 const aman=u=>/^https:\/\//i.test(u||'');
@@ -603,7 +602,7 @@ function karier(){
   const hit=d.filter(r=>Object.entries(g).every(([k,f])=>!fl[k]||f(r)===fl[k]));
   return menu+(ingatK()?`<div class="box"><h2>Pengingat</h2>${ingatK()}</div>`:'')+`<div class="box"><h2>Agenda terdekat</h2>${baris(acaraK().filter(x=>x.d>=today()).slice(0,5))}</div><div class="box"><h2>Cari lamaran</h2><div class="grid">${Object.entries(g).map(([k,f])=>pilih(k,k[0].toUpperCase()+k.slice(1),d.map(f))).join('')}</div>${hit.map(kartu).join('')||'<p>Tidak ada data.</p>'}</div>`}
  if(kt==='Riwayat'){const dr=S.drive||{};
-  return menu+form('karier',ed?'Ubah lamaran':'Tambah lamaran').replace('>Tanggal<','>Tanggal dicatat<').replace('<p><button class="main">',`${ed?`<input type="hidden" name="lama" value="${ed}">`:''}<p><button type="button" data-map="1">🔍 Cari penempatan di Google Maps</button></p><p><button class="main">`)+`<div class="box"><h2>Folder Google Drive</h2>${[['cv','Folder CV'],['info','Folder info loker']].map(([k,l])=>`<label>${l}<input type="url" data-drive="${k}" value="${esc(dr[k]||'')}" placeholder="https://drive.google.com/..."></label>${tautan(dr[k],'Buka folder untuk upload')}`).join('')}</div><div class="box"><h2>Riwayat lamaran</h2>${[...d].reverse().map(kartu).join('')||'<p>Belum ada.</p>'}</div>`+unduh('karier')}
+  return siapGis(),menu+kotakUp(form('karier',ed?'Ubah lamaran':'Tambah lamaran').replace('>Tanggal<','>Tanggal dicatat<').replace('<p><button class="main">',`${ed?`<input type="hidden" name="lama" value="${ed}">`:''}<p><button type="button" data-map="1">🔍 Cari penempatan di Google Maps</button></p><p><button class="main">`))+`<div class="box"><h2>Google Drive</h2><label>Client ID Google (isi sekali)<input data-drive="client" value="${esc(dr.client||'')}" placeholder="....apps.googleusercontent.com"></label><p><button type="button" data-gdrive="1">Hubungkan Google Drive</button></p></div><div class="box"><h2>Riwayat lamaran</h2>${[...d].reverse().map(kartu).join('')||'<p>Belum ada.</p>'}</div>`+unduh('karier')}
  if(kt==='Kalender'){const bl=pick.slice(0,7),[y,m]=bl.split('-').map(Number),a=acaraK();
   let cal='<span></span>'.repeat((new Date(y,m-1,1).getDay()+6)%7);
   for(let i=1;i<=new Date(y,m,0).getDate();i++){const t=bl+'-'+String(i).padStart(2,'0');cal+=`<button data-day="${t}" class="${t===pick?'on':''}">${i}${a.some(x=>x.d===t)?'<br>●':''}</button>`}
@@ -665,6 +664,30 @@ document.addEventListener('change',e=>{const d=e.target.dataset,i=d.cek??d.note;
  if(i!==undefined){const h=S.habit[i];let r=L('cek').find(x=>x.date===pick&&x.habit===h.n);if(!r)L('cek').push(r={id:Date.now().toString(36),date:pick,habit:h.n,status:'Belum',cat:''});if(d.cek!==undefined)r.status=e.target.checked?'Selesai':'Belum';else r.cat=e.target.value;save();draw()}
  if(d.goal){L('goal').find(g=>g.id===d.goal).kini=e.target.value;save();draw()}});
 document.addEventListener('input',e=>{const f=e.target.form;if(!f||!['tidur','bangun'].includes(e.target.name))return;const j=jamTidur(f.elements.tidur.value,f.elements.bangun.value);if(j==='')return;f.elements.durasi.value=j;f.elements.mutu.value=j>=7&&j<=9?5:j>=6?4:j>=5?3:j>=4?2:1});
+let gToken='',gClient;
+const siapGis=()=>{if(window.google?.accounts||$('gis'))return;const s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.append(s)};
+function sambungDrive(){
+ const id=(S.drive?.client||'').trim();
+ if(!id)return alert('Tempel Client ID Google dulu, lalu coba lagi.');
+ if(!window.google?.accounts){siapGis();return alert('Masih memuat. Tunggu sebentar lalu klik lagi.')}
+ gClient=google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',
+  callback:r=>{if(r.access_token){gToken=r.access_token;alert('Drive terhubung. Sekarang pilih file.')}else alert('Gagal terhubung: '+(r.error||''))},
+  error_callback:e=>alert('Jendela Google gagal: '+e.type)});
+ gClient.requestAccessToken()}
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+gToken}});const j=await r.json();if(!r.ok){if(r.status===401)gToken='';throw new Error(j.error?.message||r.status)}return j}
+async function unggah(file,jenis){
+ const folder=jenis==='cv'?'Living Journal - CV':'Living Journal - Info Loker',base='https://www.googleapis.com/drive/v3/files';
+ const q=encodeURIComponent(`name='${folder}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+ const id=(await api(`${base}?q=${q}&fields=files(id)`)).files[0]?.id||(await api(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:folder,mimeType:'application/vnd.google-apps.folder'})})).id;
+ const batas='lj'+Date.now(),isi=new Blob([`--${batas}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({name:today()+'_'+file.name,parents:[id]})}\r\n--${batas}\r\nContent-Type: ${file.type||'application/octet-stream'}\r\n\r\n`,file,`\r\n--${batas}--`]);
+ return (await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=webViewLink',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+batas},body:isi})).webViewLink}
+const kotakUp=h=>h.replace(/<label data-f="(cv|info)">.*?<\/label>/g,(m,k)=>m+`<label>${k==='cv'?'Upload CV':'Upload gambar info loker'}<input type="file" data-up="${k}" accept="${k==='cv'?'.pdf,.doc,.docx':'image/*,.pdf'}"></label>`);
+document.addEventListener('click',e=>{if(e.target.closest('[data-gdrive]'))sambungDrive()});
+document.addEventListener('change',async e=>{const k=e.target.dataset.up,file=e.target.files?.[0];if(!k||!file)return;
+ if(!gToken){e.target.value='';return alert('Klik "Hubungkan Google Drive" dulu.')}
+ const kolom=e.target.form.elements[k],tombol=e.target.form.querySelector('.main');tombol.disabled=true;e.target.disabled=true;
+ try{kolom.value=await unggah(file,k);alert('File terupload. Klik Simpan supaya masuk riwayat.')}catch(x){alert('Upload gagal: '+x.message)}
+ tombol.disabled=false;e.target.disabled=false});
 function toggle(){lj.querySelectorAll('form').forEach(f=>{const v=n=>f.elements[n]?.value,show=(n,s)=>{const e=f.querySelector(`[data-f=${n}]`);if(e)e.hidden=!s};
  const t=f.elements.date?.value,z=rm().b;show('khatam',t===z);show('zakat',t===z);show('itikaf',t<=z&&t>=plus(z,-9));
  if(f.dataset.k==='karier'){const s=v('status');show('tglapply',v('apply')==='Ya');show('tglpsikotes',s==='Psikotes');show('tglinterview',s==='Interview');show('tgltahap',!TAHAP.slice(0,5).includes(s))}
