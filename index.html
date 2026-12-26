@@ -602,7 +602,7 @@ function karier(){
   const hit=d.filter(r=>Object.entries(g).every(([k,f])=>!fl[k]||f(r)===fl[k]));
   return menu+(ingatK()?`<div class="box"><h2>Pengingat</h2>${ingatK()}</div>`:'')+`<div class="box"><h2>Agenda terdekat</h2>${baris(acaraK().filter(x=>x.d>=today()).slice(0,5))}</div><div class="box"><h2>Cari lamaran</h2><div class="grid">${Object.entries(g).map(([k,f])=>pilih(k,k[0].toUpperCase()+k.slice(1),d.map(f))).join('')}</div>${tabelK(hit)}</div>`}
  if(kt==='Riwayat'){const dr=S.drive||{};
-  return siapGis(),menu+kotakUp(form('karier',ed?'Ubah lamaran':'Tambah lamaran').replace('>Tanggal<','>Tanggal dicatat<').replace('<p><button class="main">',`${ed?`<input type="hidden" name="lama" value="${ed}">`:''}<p><button type="button" data-map="1">🔍 Cari penempatan di Google Maps</button></p><p><button class="main">`))+`<div class="box"><h2>Google Drive</h2><label>Client ID Google (isi sekali)<input data-drive="client" value="${esc(dr.client||'')}" placeholder="....apps.googleusercontent.com"></label><p><button type="button" data-gdrive="1">Hubungkan Google Drive</button></p></div><div class="box"><h2>Riwayat lamaran</h2>${tabelK([...d].reverse())}</div><div class="box"><h2>Jejak lamaran</h2>${jejak(d)}</div>`+unduh('karier')}
+  return siapGis(),menu+kotakUp(form('karier',ed?'Ubah lamaran':'Tambah lamaran').replace('>Tanggal<','>Tanggal dicatat<').replace('<p><button class="main">',`${ed?`<input type="hidden" name="lama" value="${ed}">`:''}<p><button type="button" data-map="1">🔍 Cari penempatan di Google Maps</button></p><p><button class="main">`))+`<div class="box"><h2>Google Drive</h2><p><button type="button" data-gdrive="1">Hubungkan Google Drive</button></p></div><div class="box"><h2>Riwayat lamaran</h2>${tabelK([...d].reverse())}</div><div class="box"><h2>Jejak lamaran</h2>${jejak(d)}</div>`+unduh('karier')}
  if(kt==='Kalender'){const bl=pick.slice(0,7),[y,m]=bl.split('-').map(Number),a=acaraK();
   let cal='<span></span>'.repeat((new Date(y,m-1,1).getDay()+6)%7);
   for(let i=1;i<=new Date(y,m,0).getDate();i++){const t=bl+'-'+String(i).padStart(2,'0');cal+=`<button data-day="${t}" class="${t===pick?'on':''}">${i}${a.some(x=>x.d===t)?'<br>●':''}</button>`}
@@ -667,8 +667,7 @@ document.addEventListener('input',e=>{const f=e.target.form;if(!f||!['tidur','ba
 let gToken='',gClient;
 const siapGis=()=>{if(window.google?.accounts||$('gis'))return;const s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.append(s)};
 function sambungDrive(){
- const id=(S.drive?.client||'').trim();
- if(!id)return alert('Tempel Client ID Google dulu, lalu coba lagi.');
+ const id='139320936053-9n06o9rbvfthuftbii8u9oueppin0dn8.apps.googleusercontent.com';
  if(!window.google?.accounts){siapGis();return alert('Masih memuat. Tunggu sebentar lalu klik lagi.')}
  gClient=google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',
   callback:r=>{if(r.access_token){gToken=r.access_token;alert('Drive terhubung. Sekarang pilih file.')}else alert('Gagal terhubung: '+(r.error||''))},
