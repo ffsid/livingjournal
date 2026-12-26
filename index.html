@@ -82,13 +82,14 @@ label{display:grid;gap:3px;font-size:12px;font-weight:600}
     <div class="grid">
       <label>Avatar<select id="pAvatar"><option>🐱</option><option>🐰</option><option>🐻</option><option>🦊</option><option>🐸</option><option>🌷</option></select></label>
       <label>Nama<input id="pName" required maxlength="40" placeholder="Nama panggilanmu"></label>
-      <label>Status<select id="pJob"><option>Pelajar / Mahasiswa</option><option>Karyawan</option><option>Freelancer</option><option>Wirausaha</option><option>Lainnya</option></select></label><button type="button" id="pTambah">+ Tambah status lain</button><p><button type="button" id="pKunci">🔒 Aktifkan enkripsi data</button></p><div class="box"><h3>🗄️ Arsip & penyimpanan</h3><p id="arInfo">Ketuk di sini untuk menghitung.</p><label>Arsipkan catatan sebelum tanggal<input type="date" id="arTgl"></label><p><button type="button" id="arUnduh">1. Unduh arsip</button> <button type="button" id="arHapus" disabled>2. Hapus dari web</button></p><label>Pulihkan dari file cadangan (.json)<input type="file" id="arFile" accept=".json"></label></div>
+      <label>Status<select id="pJob"><option>Pelajar / Mahasiswa</option><option>Karyawan</option><option>Freelancer</option><option>Wirausaha</option><option>Lainnya</option></select></label><button type="button" id="pTambah">+ Tambah status lain</button>
       <label>Gaji / uang bulanan (Rp)<input type="number" id="pSalary" min="0" required></label>
       <label>Target keuanganmu<input id="pGoal" maxlength="80" placeholder="Dana darurat, liburan, dll."></label>
     </div>
     <p><button class="main" id="profBtn"></button></p>
     <div id="profMsg" role="status"></div>
   </form>
+  <div class="box"><p><button type="button" id="pKunci">🔒 Aktifkan enkripsi data</button></p><h3>🗄️ Arsip & penyimpanan</h3><p id="arInfo">Ketuk di sini untuk menghitung.</p><label>Arsipkan catatan sebelum tanggal<input type="date" id="arTgl"></label><p><button type="button" id="arUnduh">1. Unduh arsip</button> <button type="button" id="arHapus" disabled>2. Hapus dari web</button></p><label>Pulihkan dari file cadangan (.json)<input type="file" id="arFile" accept=".json"></label><small>Dipakai kalau:</small><ul style="padding-left:18px;font-size:13px"><li>Kamu sudah menekan <b>2. Hapus dari web</b>, lalu ingin melihat data lama itu lagi.</li><li>Ada catatan yang tidak sengaja terhapus, dan file cadangannya masih ada.</li></ul><small>Pilih file <b>.json</b>, bukan Excel. Data yang ada sekarang tidak ditimpa. Kalau tidak ada yang hilang, tidak perlu diisi.</small></div>
   <div class="box">
     <h2>Ganti password</h2>
     <div class="grid">
