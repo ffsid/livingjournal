@@ -271,7 +271,7 @@ function infoSimpan(){const el=$('arInfo');if(!el||!S)return;const p=Math.round(
 document.addEventListener('click',e=>{const id=e.target.id;if(id==='arUnduh')unduhArsip();if(id==='arHapus')hapusArsip();setTimeout(infoSimpan,100)});
 document.addEventListener('change',e=>{if(e.target.id==='arFile'&&e.target.files[0]){pulihkan(e.target.files[0]).then(infoSimpan);}});
 
-let msA='',msB='',msPilih=false;
+let msA='',msB='',msPilih=false,msEd='';
 const MS=()=>S.ms||={P:[],T:[],W:['Bank','E-wallet','Tunai']};
 const msId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const jml=a=>a.reduce((s,x)=>s+x,0),net=a=>jml(a.map(x=>x.j==='Setor'?x.n:-x.n)),setor=a=>a.filter(x=>x.j==='Setor');
@@ -293,7 +293,11 @@ function msDraw(){
  +box('Ringkasan periode',`<div class="kotakms">${[['Saldo total',rp(net(T))],['Setor',rp(jml(setor(a).map(x=>x.n)))],['Tarik',rp(jml(a.filter(x=>x.j==='Tarik').map(x=>x.n)))],['Transaksi',a.length]].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('')}</div>`)
  +(box('Saldo bersih per bulan (batang)',`${a.length?'':'<p>Belum ada transaksi di periode ini.</p>'}<div class="grafik">${bln.map(([k,v])=>`<i title="${k}: ${rp(v)}" style="height:${Math.max(3,Math.abs(v)/Math.max(...bln.map(x=>Math.abs(x[1])),1)*100)}%${v<0?';background:#f2b8c0':''}"></i>`).join('')}</div>${tabel(['Bulan','Bersih'],bln.map(([k,v])=>[k,rp(v)]))}`)
  +box('Porsi setoran per pos',pie(msGrup(setor(a),x=>x.p,y=>jml(y.map(x=>x.n)))))+box('Pertumbuhan tabungan',garisSvg(bln.map(([k,v])=>[k+'-01',c+=v]),true))
- +box('Tabel transaksi',tabel(['Tanggal','Jenis','Nominal','Pos','Tempat','Catatan'],a.map(x=>[x.d,x.j,rp(x.n),esc(x.p),esc(x.t),esc(x.c||'')]))))}
+ +box('Tabel transaksi',tabel(['Tanggal','Jenis','Nominal','Pos','Tempat','Catatan','Aksi'],a.map(x=>[x.d,x.j,rp(x.n),esc(x.p),esc(x.t),esc(x.c||''),`<button type="button" data-msubah="${x.id}">Ubah</button> <button type="button" data-msbuang="${x.id}">Hapus</button>`]))))}
+function msIsiForm(){const x=MS().T.find(t=>t.id===msEd),f=document.querySelector('[data-msf="tx"]');if(!x||!f)return;
+ ['d','j','p','t','c'].forEach(k=>f.elements[k].value=x[k]||'');f.elements.n.value=x.n;
+ const b=f.querySelector('button.main');b.textContent='Simpan perubahan';b.insertAdjacentHTML('afterend','<button type="button" data-msbatal="1">Batal ubah</button>');
+ f.previousElementSibling.textContent='Ubah transaksi';f.scrollIntoView?.({block:'center'})}
 async function msExcel(){
  if(!window.XLSX)try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}catch(e){return alert('Cek internet lalu coba lagi.')}
  const {P,T,W}=MS(),a=msData(),wb=XLSX.utils.book_new(),add=(n,r)=>{const s=XLSX.utils.aoa_to_sheet(r);s['!cols']=Array(8).fill({wch:20});XLSX.utils.book_append_sheet(wb,s,n)};
@@ -326,13 +330,16 @@ new MutationObserver(cariRupiah).observe(document.getElementById('app'),{childLi
  document.addEventListener('click',e=>{if(e.target===t)return;const b=e.target.closest('#atMenu [data-go]');if(b)window.scrollTo(0,0);if(b||!e.target.closest('#atMenu'))m.hidden=true})})();
 document.addEventListener('submit',e=>{const k=e.target.dataset.msf;if(!k)return;e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),m=MS();
  if(f.n!==undefined)f.n=+String(f.n).replace(/\./g,'');if(k!=='tmp'&&k==='pos'&&!f.n)return alert('Isi target.');
- if(k==='tx'){if(!f.n)return alert('Isi nominal.');if(!f.p)return alert('Tambahkan pos dulu.');if(f.j==='Tarik'&&f.n>msSaldo(f.p))return alert('Penarikan melebihi saldo pos.');m.T.push({id:msId(),...f})}
+ if(k==='tx'){if(!f.n)return alert('Isi nominal.');if(!f.p)return alert('Tambahkan pos dulu.');const lama=m.T.find(t=>t.id===msEd),dasar=msSaldo(f.p)-(lama&&lama.p===f.p?net([lama]):0);if(f.j==='Tarik'&&f.n>dasar)return alert('Penarikan melebihi saldo pos.');if(lama){Object.assign(lama,f);msEd=''}else m.T.push({id:msId(),...f})}
  if(k==='pos'){const p=f.p.trim();if(!p||m.P.some(x=>x[0]===p))return alert('Isi nama pos yang belum ada.');m.P.push([p,+f.n])}
  if(k==='tmp'){const w=f.w.trim();if(!w||m.W.includes(w))return alert('Isi nama tempat yang belum ada.');m.W.push(w)}
  save();msDraw()});
 document.addEventListener('change',e=>{const k=e.target.dataset.msd;if(!k||!e.target.value)return;msPilih=true;if(k==='a')msA=e.target.value;else msB=e.target.value;msDraw()});
 document.addEventListener('click',e=>{const t=e.target,m=()=>MS();
  if(t.dataset.p==='ms')msDraw();
+ if(t.dataset.msubah){msEd=t.dataset.msubah;msDraw();msIsiForm()}
+ if(t.dataset.msbatal){msEd='';msDraw()}
+ if(t.dataset.msbuang){const x=m().T.find(y=>y.id===t.dataset.msbuang);if(x&&confirm(`Hapus transaksi ${x.j} ${rp(x.n)} tanggal ${x.d}?${msSaldo(x.p)-net([x])<0?' Saldo pos akan jadi minus.':''}`)){m().T=m().T.filter(y=>y.id!==x.id);if(msEd===x.id)msEd='';save();msDraw()}}
  if(t.dataset.ms==='xl')msExcel();
  if(t.dataset.ms==='kosong'&&confirm('Hapus SEMUA transaksi MySpace?')){m().T=[];save();msDraw()}
  if(t.dataset.mshapus){const i=+t.dataset.mshapus,p=m().P[i][0];if(confirm(`Hapus pos ${p} beserta semua transaksinya?`)){m().P.splice(i,1);m().T=m().T.filter(x=>x.p!==p);save();msDraw()}}});
