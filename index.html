@@ -989,6 +989,7 @@ async function excel(keys){
 const old=render;
 render=()=>{old();if(!started){started=true;if($('prof').hidden)return go('Beranda');page='Profil'}draw()};
 if(!$('app').hidden)render();
+Object.assign(window,{tabel,pie,garisSvg});
 })();
 </script>
 <style id="fun">
