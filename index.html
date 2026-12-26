@@ -191,12 +191,16 @@ async function segel(obj,k=K,garam=GARAM){
  return {enc:1,garam:b64(garam),iv:b64(iv),isi:b64(new Uint8Array(isi))}}
 async function bukaSegel(x,k){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(x.iv)},k,un64(x.isi))))}
 function mintaSandi(judul,baru){return new Promise(ok=>{
- const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:#f7f0e1;overflow:auto;padding:24px';
+ const d=document.createElement('div');d.style.cssText='min-height:100vh;padding:24px 16px';
+ const lain=[...document.body.children].map(e=>[e,e.style.display]);lain.forEach(([e])=>e.style.display='none');
+ const tutup=()=>{d.remove();lain.forEach(([e,v])=>e.style.display=v)};
  d.innerHTML=`<div class="box" style="max-width:420px;margin:auto"><h2>🔒 ${judul}</h2>${baru?'<p><b>Kalau sandi ini lupa, data tidak bisa dipulihkan oleh siapa pun.</b> Minimal 10 karakter, beda dari password login.</p>':''}<label>Sandi rahasia<input type="password" id="s1k"></label>${baru?'<label>Ulangi sandi<input type="password" id="s2k"></label>':''}<p id="sk" role="alert"></p><button class="main">Lanjut</button> <button>${baru?'Batal':'Keluar akun'}</button></div>`;
  const [ya,tidak]=d.querySelectorAll('button'),[a,b]=d.querySelectorAll('input');
- ya.onclick=()=>{if(baru&&(a.value.length<10||a.value!==b.value)){d.querySelector('#sk').textContent='Minimal 10 karakter dan kedua isian harus sama.';return}if(a.value){d.remove();ok(a.value)}};
- tidak.onclick=()=>{d.remove();ok(null)};
- document.body.append(d);a.focus()})}
+ ya.onclick=()=>{if(baru&&(a.value.length<10||a.value!==b.value)){d.querySelector('#sk').textContent='Minimal 10 karakter dan kedua isian harus sama.';return}if(a.value){tutup();ok(a.value)}};
+ tidak.onclick=()=>{tutup();ok(null)};
+ d.querySelectorAll('input').forEach(i=>{i.style.cssText='font-size:16px;width:100%;-webkit-user-select:text;user-select:text';i.autocapitalize='off';i.autocomplete=baru?'new-password':'current-password'});
+ const lihat=document.createElement('button');lihat.type='button';lihat.textContent='👁️ Tampilkan sandi';lihat.onclick=()=>d.querySelectorAll('input').forEach(i=>i.type=i.type==='password'?'text':'password');ya.before(lihat,' ');
+ document.body.prepend(d);window.scrollTo(0,0)})}
 async function bukaData(x){
  const garam=un64(x.garam);let judul='Masukkan sandi rahasia';
  if(K){try{return await bukaSegel(x,K)}catch(e){K=null}}
