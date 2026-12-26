@@ -82,7 +82,7 @@ label{display:grid;gap:3px;font-size:12px;font-weight:600}
     <div class="grid">
       <label>Avatar<select id="pAvatar"><option>🐱</option><option>🐰</option><option>🐻</option><option>🦊</option><option>🐸</option><option>🌷</option></select></label>
       <label>Nama<input id="pName" required maxlength="40" placeholder="Nama panggilanmu"></label>
-      <label>Status<select id="pJob"><option>Pelajar / Mahasiswa</option><option>Karyawan</option><option>Freelancer</option><option>Wirausaha</option><option>Lainnya</option></select></label><button type="button" id="pTambah">+ Tambah status lain</button>
+      <label>Status<select id="pJob"><option>Pelajar / Mahasiswa</option><option>Karyawan</option><option>Freelancer</option><option>Wirausaha</option><option>Lainnya</option></select></label><button type="button" id="pTambah">+ Tambah status lain</button><p><button type="button" id="pKunci">🔒 Aktifkan enkripsi data</button></p><div class="box"><h3>🗄️ Arsip & penyimpanan</h3><p id="arInfo">Ketuk di sini untuk menghitung.</p><label>Arsipkan catatan sebelum tanggal<input type="date" id="arTgl"></label><p><button type="button" id="arUnduh">1. Unduh arsip</button> <button type="button" id="arHapus" disabled>2. Hapus dari web</button></p><label>Pulihkan dari file cadangan (.json)<input type="file" id="arFile" accept=".json"></label></div>
       <label>Gaji / uang bulanan (Rp)<input type="number" id="pSalary" min="0" required></label>
       <label>Target keuanganmu<input id="pGoal" maxlength="80" placeholder="Dana darurat, liburan, dll."></label>
     </div>
@@ -180,9 +180,94 @@ const store = {
   set(k,v){try{localStorage.setItem(k,v);return true}catch(e){mem[k]=v;return false}}
 };
 
+let K=null,GARAM=null,antre=Promise.resolve();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function kunci(sandi,garam){
+ const dasar=await crypto.subtle.importKey('raw',new TextEncoder().encode(sandi),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:garam,iterations:600000,hash:'SHA-256'},dasar,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function segel(obj,k=K,garam=GARAM){
+ const iv=crypto.getRandomValues(new Uint8Array(12)),isi=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));
+ return {enc:1,garam:b64(garam),iv:b64(iv),isi:b64(new Uint8Array(isi))}}
+async function bukaSegel(x,k){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(x.iv)},k,un64(x.isi))))}
+function mintaSandi(judul,baru){return new Promise(ok=>{
+ const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:#f7f0e1;overflow:auto;padding:24px';
+ d.innerHTML=`<div class="box" style="max-width:420px;margin:auto"><h2>🔒 ${judul}</h2>${baru?'<p><b>Kalau sandi ini lupa, data tidak bisa dipulihkan oleh siapa pun.</b> Minimal 10 karakter, beda dari password login.</p>':''}<label>Sandi rahasia<input type="password" id="s1k"></label>${baru?'<label>Ulangi sandi<input type="password" id="s2k"></label>':''}<p id="sk" role="alert"></p><button class="main">Lanjut</button> <button>${baru?'Batal':'Keluar akun'}</button></div>`;
+ const [ya,tidak]=d.querySelectorAll('button'),[a,b]=d.querySelectorAll('input');
+ ya.onclick=()=>{if(baru&&(a.value.length<10||a.value!==b.value)){d.querySelector('#sk').textContent='Minimal 10 karakter dan kedua isian harus sama.';return}if(a.value){d.remove();ok(a.value)}};
+ tidak.onclick=()=>{d.remove();ok(null)};
+ document.body.append(d);a.focus()})}
+async function bukaData(x){
+ const garam=un64(x.garam);let judul='Masukkan sandi rahasia';
+ if(K){try{return await bukaSegel(x,K)}catch(e){K=null}}
+ for(;;){const s=await mintaSandi(judul);if(s===null){await auth.signOut();location.reload();return null}
+  try{const k=await kunci(s,garam),data=await bukaSegel(x,k);K=k;GARAM=garam;return data}catch(e){judul='Sandi salah, coba lagi'}}}
+async function pakaiSandi(s){GARAM=crypto.getRandomValues(new Uint8Array(16));return kunci(s,GARAM)}
+async function terima(d,u){
+ if(!d.exists&&d.metadata.fromCache)return;
+ if(K&&d.metadata.hasPendingWrites)return;
+ let data=d.data();
+ if(data?.enc){data=await bukaData(data);if(!data)return}
+ else if(!d.exists&&!K){const s=await mintaSandi('Buat sandi rahasia',true);
+  if(s===null){await auth.signOut();location.reload();return}
+  K=await pakaiSandi(s);data=fresh();ref.set(await segel(data))}
+ S=Object.assign(fresh(),data);
+ if($('app').hidden)enter(u.email);else render()}
+async function aktifkanEnkripsi(){
+ if(!ref)return alert('Enkripsi hanya untuk akun online.');
+ if(K)return alert('Enkripsi sudah aktif. ✅');
+ if(!confirm('Cadangan data akan diunduh dulu, lalu data dikunci dengan sandi rahasia. Lanjut?'))return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`cadangan-living-journal_${today()}.json`;a.click();
+ const s=await mintaSandi('Buat sandi rahasia',true);if(s===null)return;
+ try{const k=await pakaiSandi(s),x=await segel(S,k);
+  if(JSON.stringify(await bukaSegel(x,k))!==JSON.stringify(S))throw new Error('uji buka gagal');
+  K=k;await ref.set(x);alert('Berhasil. Data kamu sekarang terenkripsi. 🔒')}
+ catch(e){K=null;alert('Gagal, data tidak diubah: '+e.message)}}
+document.addEventListener('click',e=>{if(e.target.id==='pKunci')aktifkanEnkripsi()});
+
+const BATAS=1048576;
+const ukuran=()=>Math.round(new TextEncoder().encode(JSON.stringify(S)).length*(K?1.34:1.1));
+function pilahArsip(data,cut){
+ const lama={},baru=JSON.parse(JSON.stringify(data)),akhirHaid=[...(data.log?.haid||[])].sort((a,b)=>b.date.localeCompare(a.date))[0]?.id;
+ const tahan=(k,r)=>!(r.date<cut)||k==='road'||k==='goal'||(k==='hutang'&&r.bayar!=='Sudah')||(k==='tugas'&&r.status!=='Selesai')||(k==='karier'&&(!r.hasil||r.hasil==='-'))||(k==='haid'&&r.id===akhirHaid);
+ for(const [k,a] of Object.entries(data.log||{})){baru.log[k]=a.filter(r=>tahan(k,r));const x=a.filter(r=>!tahan(k,r));if(x.length)lama[k]=x}
+ const tx=(data.tx||[]).filter(t=>t.date<cut);if(tx.length){lama.keuangan=tx;baru.tx=data.tx.filter(t=>!(t.date<cut))}
+ return {lama,baru,n:Object.values(lama).reduce((a,x)=>a+x.length,0)}}
+function pulihkanDari(data,cad){
+ let n=0;const hasil=JSON.parse(JSON.stringify(data));
+ const gabung=(ada,dari)=>{const id=new Set(ada.map(r=>r.id)),harian=new Set(ada.map(r=>r.date));return ada.concat(dari.a.filter(r=>{const ok=!id.has(r.id)&&!(dari.h&&harian.has(r.date));if(ok)n++;return ok}))};
+ hasil.log||={};for(const [k,a] of Object.entries(cad.log||{}))hasil.log[k]=gabung(hasil.log[k]||[],{a,h:['daily','amal','ramadan','mood'].includes(k)});
+ hasil.tx=gabung(hasil.tx||[],{a:cad.tx||[]});return {hasil,n}}
+const unduhFile=(isi,nm)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([isi]));a.download=nm;a.click()};
+let siapHapus=null;
+async function unduhArsip(){
+ const cut=$('arTgl').value;if(!cut)return alert('Pilih tanggal batas dulu.');
+ if(cut>S.start)return alert('Batas paling akhir '+S.start+', supaya saldo periode gaji sekarang tidak berubah.');
+ const {lama,n}=pilahArsip(S,cut);if(!n)return alert('Tidak ada catatan selesai sebelum tanggal itu.');
+ if(!window.ExcelJS)try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}catch(e){return alert('Cek internet lalu coba lagi.')}
+ const wb=new ExcelJS.Workbook();
+ for(const [k,a] of Object.entries(lama)){const kol=[...new Set(a.flatMap(Object.keys))].filter(x=>x!=='id'),ws=wb.addWorksheet(k);
+  ws.addRow(kol).font={bold:true};[...a].sort((x,y)=>String(x.date).localeCompare(String(y.date))).forEach(r=>ws.addRow(kol.map(c=>typeof r[c]==='object'?JSON.stringify(r[c]):r[c])));ws.columns.forEach(c=>c.width=18)}
+ unduhFile(await wb.xlsx.writeBuffer(),`arsip_sebelum_${cut}.xlsx`);
+ unduhFile(JSON.stringify(S),`cadangan-living-journal_${today()}.json`);
+ siapHapus=cut;$('arHapus').disabled=false;alert(`${n} catatan siap diarsipkan. Buka dan cek kedua file unduhan sebelum menghapus.`)}
+function hapusArsip(){
+ if(!siapHapus||siapHapus!==$('arTgl').value)return alert('Unduh arsip untuk tanggal ini dulu.');
+ const {baru,n}=pilahArsip(S,siapHapus);
+ if(prompt(`${n} catatan akan dihapus dari web. Ketik HAPUS kalau kedua file sudah tersimpan.`)!=='HAPUS')return;
+ S=baru;siapHapus=null;save();alert('Selesai diarsipkan.')}
+async function pulihkan(file){
+ try{const cad=JSON.parse(await file.text());if(!cad.log&&!cad.tx)throw new Error('bukan file cadangan Living Journal');
+  const {hasil,n}=pulihkanDari(S,cad);if(!n)return alert('Semua catatan di file itu sudah ada.');
+  if(!confirm(`Kembalikan ${n} catatan? Data yang ada sekarang tidak diubah.`))return;
+  S=hasil;save();alert('Data dipulihkan.')}catch(e){alert('Gagal memulihkan: '+e.message)}}
+function infoSimpan(){const el=$('arInfo');if(!el||!S)return;const p=Math.round(ukuran()/BATAS*100);el.innerHTML=`Terpakai sekitar <b>${p}%</b> dari 1 MB${p>=70?' ⚠️ Segera arsipkan.':''}<progress max="100" value="${p}" style="width:100%"></progress>`}
+document.addEventListener('click',e=>{const id=e.target.id;if(id==='arUnduh')unduhArsip();if(id==='arHapus')hapusArsip();setTimeout(infoSimpan,100)});
+document.addEventListener('change',e=>{if(e.target.id==='arFile'&&e.target.files[0]){pulihkan(e.target.files[0]).then(infoSimpan);}});
+
 function save(){
   const fail = () => $('saved').textContent = 'Ups, data belum tersimpan permanen. Cek koneksi atau pengaturan browser ya.';
-  if (ref) ref.set(S).catch(fail); else if (!store.set(key, JSON.stringify(S))) fail();
+  if (ref && K) antre = antre.then(async()=>{const x=await segel(S);ref.set(x).catch(fail)}).catch(fail); else if (ref) ref.set(S).catch(fail); else if (!store.set(key, JSON.stringify(S))) fail();
   render();
 }
 function enter(email){
@@ -453,11 +538,8 @@ if(!FIREBASE_CONFIG){
       if(unsub) unsub();
       if(!u) return;
       ref=firebase.firestore().collection('users').doc(u.uid);
-      unsub=ref.onSnapshot(d=>{
-        if(!d.exists && d.metadata.fromCache) return;
-        S=Object.assign(fresh(),d.data());
-        if($('app').hidden) enter(u.email); else render();
-      },oops);
+      K=null;
+      unsub=ref.onSnapshot(d=>{ antre=antre.then(()=>terima(d,u)).catch(oops) },oops);
     });
   })().catch(()=>say('Gagal memuat Firebase. Cek internet lalu refresh.'));
 }
