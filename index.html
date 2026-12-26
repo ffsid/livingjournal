@@ -588,7 +588,7 @@ jadwal:()=>[['time','Jam','time'],['judul','Nama acara/kegiatan'],['tempat','Tem
 road:()=>[['tahun','Tahun','number'],['kuartal','Kuartal','sel',['Q1','Q2','Q3','Q4']],['target','Target/impian']],
 tugas:()=>[['judul','Nama tugas'],['jtugas','Jenis tugas','sel',['Pekerjaan','Kuliah']],['kerja','Jenis pekerjaan','sel','kerja',1],['matkul','Mata kuliah','sel','matkul',1],['deadline','Deadline','date'],['serah','Diserahkan/disubmit ke','sel','serah',1],['status','Status','sel',['Belum','Selesai']]],
 olahraga:()=>[['jenis','Jenis olahraga','sel','jenis',1],['nama','Nama aktivitas'],['km','Jarak (km)','number'],['menit','Durasi (menit)','number'],['pace','Pace (menit/km)'],['intensitas','Intensitas','sel',['Light','Moderate','Vigorous']],['kalori','Kalori (opsional)','number'],['mdpl','Ketinggian (mdpl)','number'],['langkah','Total langkah','number'],['cat','Catatan']],
-daily:()=>[['bb','Berat badan (kg)','number'],['mood','Mood (1-5)','sel',['-','1','2','3','4','5']],['energi','Energi (1-5)','sel',['-','1','2','3','4','5']],['kondisi','Kondisi tubuh','sel',['-','Baik','Kurang baik','Tidak fit']],['catatan','Catatan harian'],['tminum','Target air (ml)','number'],['minum','Air diminum (ml)','number'],['gelas','Jumlah gelas','number'],['tidur','Waktu tidur','time'],['bangun','Waktu bangun','time'],['durasi','Durasi tidur (jam)','number'],['mutu','Kualitas tidur (1-5)','number'],['langkah','Jumlah langkah','number'],['jalan','Total jalan (menit)','number'],['ringan','Aktivitas ringan','multi','ringan',1],['aktif','Catatan aktivitas'],['rasa','Merasa sehat hari ini?'],['pola','Pola hidup sudah baik?'],['besok','Yang diperbaiki besok']],
+daily:()=>[['bb','Berat badan (kg)','number'],['mood','Mood (1-5)','sel',['-','1','2','3','4','5']],['energi','Energi (1-5)','sel',['-','1','2','3','4','5']],['kondisi','Kondisi tubuh','sel',['-','Baik','Kurang baik','Tidak fit']],['catatan','Catatan harian'],['tminum','Target air (ml)','number'],['minum','Air diminum (ml)','number'],['gelas','Total kali minum','number'],['rinci','Rincian minum'],['tidur','Waktu tidur','time'],['bangun','Waktu bangun','time'],['durasi','Durasi tidur (jam)','number'],['mutu','Kualitas tidur (1-5)','number'],['langkah','Jumlah langkah','number'],['jalan','Total jalan (menit)','number'],['ringan','Aktivitas ringan','multi','ringan',1],['aktif','Catatan aktivitas'],['rasa','Merasa sehat hari ini?'],['pola','Pola hidup sudah baik?'],['besok','Yang diperbaiki besok']],
 makan:()=>[['waktu','Waktu makan','sel',['Breakfast','Lunch','Dinner','Snack']],['menu','Nama makanan'],['porsi','Jumlah/porsi'],['kalori','Kalori (opsional)','number'],['protein','Protein g (opsional)','number'],['cat','Catatan']],
 tubuh:()=>[['berat','Berat (kg)','number'],['tinggi','Tinggi (cm)','number'],['pinggang','Lingkar pinggang','number'],['perut','Lingkar perut','number'],['pinggul','Lingkar pinggul','number'],['paha','Lingkar paha','number'],['lengan','Lingkar lengan','number']],
 cek:()=>[['habit','Habit'],['status','Status'],['cat','Catatan']],
@@ -718,7 +718,7 @@ function wellness(){
  const T=['Overview','Daily Log','Workout','Nutrition','Body','Habits','Statistics','Goals'],menu=`<div class="chips">${T.map(t=>`<button data-wt="${t}" class="${t===wt?'on':''}">${t}</button>`).join('')}</div>`;
  const t=today(),d=L('daily').find(r=>r.date===t)||{},hb=S.habit||[],minggu=plus(t,-6);
  if(wt==='Overview')return menu+ringkas();
- if(wt==='Daily Log')return menu+isian('daily','Daily Log').replace(/<label data-f="minum">([^<]*)(<input [^>]*>)<\/label>/,'<div data-f="minum">$1<span class="hit"><button type="button" data-n="-250">−250</button>$2<button type="button" data-n="250">+250</button></span></div>')+list('daily')+unduh('daily');
+ if(wt==='Daily Log')return menu+pasangAir(isian('daily','Daily Log'))+list('daily')+unduh('daily');
  if(wt==='Workout'){const w=L('olahraga'),f={};w.forEach(r=>f[r.jenis]=(f[r.jenis]||0)+1);
   return menu+kotak('Ringkasan',`<p>${w.length} sesi, ${w.reduce((a,r)=>a+(+r.km||0),0).toFixed(1)} km, ${w.reduce((a,r)=>a+(+r.menit||0),0)} menit.<br>Favorit: ${esc(Object.entries(f).sort((a,b)=>b[1]-a[1])[0]?.[0]||'-')}</p>`)+form('olahraga','Catat workout')+list('olahraga')+unduh('olahraga')}
  if(wt==='Nutrition')return menu+form('makan','Catat makanan')+list('makan')+unduh('makan');
@@ -806,6 +806,37 @@ function ringkas(){const t=today(),hr=[...Array(7)].map((_,i)=>plus(t,i-6)),urut
  ${kartu('⚡ Akses cepat',`<div class="wg">${[['📝','Daily Log'],['🏃','Workout'],['🍴','Nutrition'],['⚖️','Body'],['🔁','Habits'],['📊','Statistics']].map(([e,n])=>`<button data-wt="${n}">${e}<br>${n}</button>`).join('')}</div>`)}
  ${kartu('🎯 Goals',L('goal').map(g=>`<p>${esc(g.nama)}<progress max="100" style="width:100%" value="${Math.max(0,Math.min(100,(g.kini-g.awal)/((g.akhir-g.awal)||1)*100||0))}"></progress></p>`).join('')||kosong)}
  ${kartu('🕘 Aktivitas terbaru',baru.map(([x,e,n])=>`<p>${e} ${esc(n||'-')} <small>${x}</small></p>`).join('')||kosong)}${kartu('🏔️ You’re doing great!','<p>Teruskan kebiasaan baikmu.</p><button data-wt="Statistics">Lihat statistik →</button>')}</div>`}
+function satukanDzikir(html){
+ const hit={};
+ html=html.replace(/<div data-f="dz(\d+)">[^<]*(<span class="hit">.*?<\/span>)<\/div>/g,(m,i,c)=>{hit[i]=c;return ''});
+ const blok=`<h3>📿 Dzikir</h3>${dz().map((d,i)=>`<div class="dzk"><b>${esc(d.n)}</b><textarea class="ar" data-dz="${i}" aria-label="Bacaan ${esc(d.n)}">${esc(d.t)}</textarea>${hit[i]||''}</div>`).join('')}<button type="button" data-newdz="1">+ Tambah dzikir</button>`;
+ return html.replace('<p><button class="main">',()=>blok+'<p><button class="main">')}
+function jagaIsian(el){
+ const f=el.closest('form');if(!f)return;const k=f.dataset.k,isi=[...f.elements].filter(e=>e.name).map(e=>[e.name,e.value,e.checked,e.type]);
+ setTimeout(()=>{const g=lj.querySelector(`form[data-k="${k}"]`);if(!g)return;
+  isi.forEach(([n,v,c,t])=>g.querySelectorAll(`[name="${n}"]`).forEach(e=>{if(t==='checkbox'){if(e.value===v)e.checked=c}else e.value=v}));toggle()},0)}
+document.addEventListener('click',e=>{if(e.target.dataset.newdz)jagaIsian(e.target)},true);
+document.addEventListener('change',e=>{if(e.target.dataset.dz!==undefined)jagaIsian(e.target)},true);
+const opsiAir=()=>({wadah:['Gelas','Tumbler','Botol',...((S.opt||={}).wadah||[])],ukuran:['150','200','250','350','500','600','750','1000',...(S.opt.ukuran||[])]});
+const bacaAir=t=>String(t||'').split('; ').map(x=>x.match(/^(.*) (\d+) ml × (\d+)$/)).filter(Boolean).map(m=>[m[1],m[2],m[3]]);
+function barisAir(w='Gelas',u='250',k=''){const o=opsiAir(),sel=(a,v,s)=>[...new Set([...a,v])].map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}${s}</option>`).join('')+'<option value="+">+ Lainnya…</option>';
+ return `<div class="air"><label>Minum pakai<select data-air="wadah">${sel(o.wadah,w,'')}</select></label><label>Ukuran<select data-air="ukuran">${sel(o.ukuran,u,' ml')}</select></label><label>Berapa kali<input type="number" min="0" inputmode="numeric" value="${esc(k)}"></label><button type="button" data-airx="1" aria-label="Hapus baris">✕</button></div>`}
+function pasangAir(html){
+ const r=L('daily').find(x=>x.date===pick)||{},a=bacaAir(r.rinci);
+ const isi=`<div class="airbox"><b>💧 Air minum</b><div class="barisan">${(a.length?a:[[]]).map(x=>barisAir(...x)).join('')}</div><button type="button" data-airplus="1">+ Tambah cara minum</button><p class="airtotal">Total: <b>${esc(r.minum||0)} ml</b></p>${['minum','gelas','rinci'].map(n=>`<input type="hidden" name="${n}" value="${esc(r[n]||'')}">`).join('')}</div>`;
+ return html.replace(/<label data-f="(gelas|rinci)">.*?<\/label>/g,'').replace(/<label data-f="minum">.*?<\/label>/,()=>isi)}
+function hitungAir(box){
+ const a=[...box.querySelectorAll('.air')].map(b=>{const [w,u]=b.querySelectorAll('select');return [w.value,+u.value,+b.querySelector('input').value||0]}).filter(x=>x[2]>0);
+ const ml=a.reduce((s,x)=>s+x[1]*x[2],0),f=box.closest('form').elements;
+ f.minum.value=ml||'';f.gelas.value=a.reduce((s,x)=>s+x[2],0)||'';f.rinci.value=a.map(x=>`${x[0]} ${x[1]} ml × ${x[2]}`).join('; ');
+ box.querySelector('.airtotal b').textContent=ml+' ml'}
+document.addEventListener('input',e=>{const box=e.target.closest('.airbox');if(box&&e.target.tagName==='INPUT')hitungAir(box)});
+document.addEventListener('change',e=>{const t=e.target,j=t.dataset.air;if(!j)return;const box=t.closest('.airbox');
+ if(t.value==='+'){let n=prompt(j==='wadah'?'Nama wadah baru:':'Ukuran baru dalam ml (angka):')?.trim();if(j==='ukuran')n=String(parseInt(n)||'');else n=n?.replace(/;/g,',');
+  if(n){if(!opsiAir()[j].includes(n))(S.opt[j]||=[]).push(n);t.add(new Option(j==='ukuran'?n+' ml':n,n),t.options.length-1);t.value=n}else t.selectedIndex=0}
+ hitungAir(box)});
+document.addEventListener('click',e=>{const t=e.target;if(t.dataset.airplus)t.previousElementSibling.insertAdjacentHTML('beforeend',barisAir());
+ if(t.dataset.airx){const box=t.closest('.airbox');t.parentNode.remove();hitungAir(box)}});
 function toggle(){lj.querySelectorAll('form').forEach(f=>{const v=n=>f.elements[n]?.value,show=(n,s)=>{const e=f.querySelector(`[data-f=${n}]`);if(e)e.hidden=!s};
  const t=f.elements.date?.value,z=rm().b;show('khatam',t===z);show('zakat',t===z);show('itikaf',t<=z&&t>=plus(z,-9));
  if(f.dataset.k==='karier'){const s=v('status');show('tglapply',v('apply')==='Ya');show('tglpsikotes',s==='Psikotes');show('tglinterview',s==='Interview');show('tgltahap',!TAHAP.slice(0,5).includes(s))}
@@ -816,7 +847,7 @@ const juzOf=(s,a)=>{const n=SURAH.findIndex(x=>x.toLowerCase()===String(s).trim(
 let s1=today().slice(0,8)+'01',s2=today(),sub='Catatan';
 const rm=()=>S.rm||{a:'2027-02-08',b:'2027-03-09'};
 const menuSub=()=>`<div class="chips">${['Catatan','Statistik'].map(t=>`<button data-sub="${t}" class="${t===sub?'on':''}">${t}</button>`).join('')}</div>`;
-const isian=(k,j)=>form(k,j).replace('name="surat"','name="surat" list="surah" placeholder="Ketik nama surat"').replace(/<label data-f="(dz\d+)">([^<]*)(<input [^>]*>)<\/label>/g,'<div data-f="$1">$2<span class="hit"><button type="button" data-n="-1">−</button>$3<button type="button" data-n="1">+</button></span></div>')+`<datalist id="surah">${SURAH.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+const isian=(k,j)=>(k==='daily'?x=>x:satukanDzikir)(form(k,j).replace('name="surat"','name="surat" list="surah" placeholder="Ketik nama surat"').replace(/<label data-f="(dz\d+)">([^<]*)(<input [^>]*>)<\/label>/g,'<div data-f="$1">$2<span class="hit"><button type="button" data-n="-1">−</button>$3<button type="button" data-n="1">+</button></span></div>'))+`<datalist id="surah">${SURAH.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 function ingat(){const r=[...L('amal'),...L('ramadan')].filter(r=>r.surat).sort((a,b)=>b.date.localeCompare(a.date))[0];
  return r?`<div class="box"><b>Terakhir baca:</b> ${esc(r.surat)} ayat ${esc(r.ayat||'-')}, juz ${esc(r.juz||'-')}, halaman ${esc(r.hal||'-')} (${r.date})</div>`:''}
 function stat(k){
@@ -832,7 +863,7 @@ function stat(k){
  const tz=dz().map((z,i)=>[z.n,sum(r=>r['dz'+i])]),total=tz.reduce((a,x)=>a+x[1],0),sed=sum(r=>r.sedekah);
  const sukses=k==='ramadan'?box('5 Sukses Ramadan',[['Puasa','spuasa'],['Tarawih','tarawih'],['Iktikaf/Lailatul Qadr','itikaf'],['Zakat fitrah','zakat']].map(([l,n])=>ikon([[l,d.filter(r=>r[n]==='Ya').length]],'🌙')).join('')+`<p>Khatam: <b>${Math.max(0,...d.map(r=>+r.khatam||0))}</b> kali</p>`):'';
  return atas+sukses+box('Sholat 5 waktu',sholat)+box('Bacaan Quran',`<p>Total: ${juz} juz, ${surat} surat, ${ayat} ayat, ${hal} halaman.</p><p>Rata-rata per hari: ${rata(ayat)} ayat, ${rata(hal)} halaman.</p>${garisSvg(urut.map(r=>[r.date,+r.nhal||0]))}<small>Halaman per hari</small>`)+box('Proporsi dzikir',pie(tz))+box('Sedekah',`<p>Total <b>${rp(sed)}</b>, rata-rata ${rp(Math.round(sed/hari))}/hari.</p>${garisSvg(urut.map(r=>[r.date,+r.sedekah||0]),true)}`)}
-const amalPage=()=>menuSub()+(sub==='Statistik'?stat('amal')+unduh('amal'):ingat()+isian('amal','Amal hari ini')+dzikir()+list('amal'));
+const amalPage=()=>menuSub()+(sub==='Statistik'?stat('amal')+unduh('amal'):ingat()+isian('amal','Amal hari ini')+list('amal'));
 function ramadan(){
  const {a,b}=rm(),t=today(),beda=(x,y)=>Math.round((Date.parse(y)-Date.parse(x))/864e5);
  const juz=Math.max(0,...L('ramadan').filter(r=>r.date>=a&&r.date<=b).map(r=>+r.juz||0)),sisa=beda(t,b)+1;
@@ -840,7 +871,7 @@ function ramadan(){
  const y={};L('hutang').forEach(r=>{const o=y[r.tahun]||=[0,0];o[0]++;if(r.bayar==='Sudah')o[1]++});
  const atas=menuSub()+`<div class="box"><h2>Periode Ramadan</h2><div class="grid"><label>Dari<input type="date" data-rm="a" value="${a}"></label><label>Sampai<input type="date" data-rm="b" value="${b}"></label></div><p>${info}</p>${Object.entries(y).map(([th,[n,m]])=>`<p>Hutang puasa ${esc(th)}: sisa <b>${n-m}</b> dari ${n} hari.</p>`).join('')}</div>`;
  if(sub==='Statistik')return atas+stat('ramadan')+unduh('ramadan,khatam,hutang');
- return atas+ingat()+isian('ramadan','Ibadah hari ini')+dzikir()+list('ramadan')+form('khatam','Lapor khatam').replace('>Tanggal<','>Dari tanggal<')+list('khatam')+form('hutang','Hutang puasa')+list('hutang')}
+ return atas+ingat()+isian('ramadan','Ibadah hari ini')+list('ramadan')+form('khatam','Lapor khatam').replace('>Tanggal<','>Dari tanggal<')+list('khatam')+form('hutang','Hutang puasa')+list('hutang')}
 document.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;
  if(x.dataset.sub){sub=x.dataset.sub;draw()}
  if(x.dataset.n){const i=x.parentNode.querySelector('input');i.value=Math.max(0,(+i.value||0)+ +x.dataset.n)}});
@@ -929,5 +960,7 @@ h2::after{content:" ✨"}
 .saran button{display:block;width:100%;text-align:left;margin:4px 0}.titi{border-left:4px solid #7d9bb5;padding:2px 0 10px 12px}
 .wk{background:#fffdfa;border:2px solid #d6e3ee;border-radius:22px;padding:14px;margin-bottom:12px;box-shadow:0 8px 20px #4f6f8f22;min-width:0}.wk h3{margin:0 0 8px;font-family:Fredoka}.hero{background:linear-gradient(120deg,#cfe0f5,#eaf3ff)}.hero>span{font-size:40px}.wg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.wg.dua{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.tengah{text-align:center}.besar{font-size:32px}.hr{display:flex;justify-content:space-between}</style>
 <style>#tabReg,#tabIn,#em,#pw,#pw2,#btnEmail,div:has(>.grid #old),#pPass,#pMsg{display:none!important}</style>
+<style>.dzk{border:2px solid #d6e3ee;border-radius:18px;padding:12px;margin-bottom:10px;background:#fffdfa}.dzk textarea{width:100%;margin:6px 0;font-size:20px}.dzk .hit input{font-size:20px}</style>
+<style>.airbox{grid-column:1/-1;border:2px solid #d6e3ee;border-radius:18px;padding:12px;background:#fffdfa}.air{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}.air label{flex:1;min-width:100px}.air select,.air input{width:100%;font-size:16px}</style>
 </body>
 </html>
