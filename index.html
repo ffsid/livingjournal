@@ -949,6 +949,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.val
  mn.innerHTML=P.map(p=>`<button data-go="${p}" class="${p===page?'on':''}">${p}</button>`).join('');
  lj.hidden=page==='Keuangan'||page==='Profil';
  if(lj.hidden)return;
+ ['home','hist','stat','prof','filters','ms'].forEach(i=>$(i).hidden=true);document.querySelector('#app nav').hidden=true;
  lj.innerHTML=page==='My Wellness'?wellness():page==='Career Board'?karier():page==='Beranda'?home():page==='Schedule'?schedule():page==='Amal Bloom'?amalPage():page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
  toggle()}
 function go(p){page=p;const fin=p==='Keuangan';
@@ -990,6 +991,7 @@ const old=render;
 render=()=>{old();if(!started){started=true;if($('prof').hidden)return go('Beranda');page='Profil'}draw()};
 if(!$('app').hidden)render();
 Object.assign(window,{tabel,pie,garisSvg});
+document.querySelector('#app nav').addEventListener('click',e=>{if(['ms','hist','stat'].includes(e.target.dataset.p)&&page!=='Keuangan'){page='Keuangan';mn.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.go===page));lj.hidden=true}});
 })();
 </script>
 <style id="fun">
