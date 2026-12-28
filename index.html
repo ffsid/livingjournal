@@ -360,7 +360,7 @@ function enter(email){
 }
 const sum = a => a.reduce((t,x)=>t+x.amount,0);
 const BASE=CATS.slice();
-function sinkronKantong(){const h=S.hapusKantong||[];CATS.length=0;CATS.push(...BASE.filter(c=>!h.includes(c[0])),...(S.kantong||[]))}
+function sinkronKantong(){const h=S.hapusKantong||[];CATS.length=0;CATS.push(...[...BASE,...(S.kantong||[])].filter(c=>!h.includes(c[0])))}
 document.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.ktambah){const n=prompt('Nama kantong baru:')?.trim();if(!n)return;const id='k'+Date.now().toString(36),w=['#a9c1d6','#f1dfb6','#c3d9cf','#f2c9b5','#cfcbe6','#efc7d3'];
   (S.kantong||=[]).push([id,n.slice(0,40),0,w[S.kantong.length%w.length]]);S.budget[id]=0;save();render()}
