@@ -715,6 +715,7 @@ function fase(n,on){
  :n<=16?['🌸✨','Fase Ovulasi: puncak energi','Lagi pede dan gampang ngobrol. Cocok buat presentasi, rapat, atau ketemu teman. Bisa ada sedikit kembung atau nyeri panggul.']
  :['🍂🧸','Fase Luteal: fokus, lalu melambat','Awalnya bisa fokus, lalu mungkin muncul PMS: kembung, lelah, atau mood naik turun. Sayangi diri dulu.'];
  return `<div class="box"><div style="font-size:56px;text-align:center">${i}</div><h2>${j}</h2><p>${t}</p><small>Perkiraan dari catatan haidmu; tiap tubuh bisa beda.</small></div>`}
+const dukung=()=>`<div class="box" lang="en" style="text-align:center"><h2>Enjoying Living Journal? ♡</h2><p>Living Journal is a little space created to make everyday life more organized, meaningful, and enjoyable.</p><p>It’s completely free for everyone, with no subscriptions, hidden fees, or required payments.</p><p>If you enjoy being here and appreciate this little project, you’re welcome to support its journey through a voluntary contribution.</p><details><summary class="main" style="cursor:pointer;font-weight:700;padding:10px">Support Living Journal ♡</summary><p>Bank Syariah Indonesia (BSI)<br><b>7376022662</b><br><button type="button" onclick="navigator.clipboard.writeText('7376022662').then(()=>this.textContent='Copied ♡',()=>alert('7376022662'))">Copy number</button></p><p>Bank Jago Syariah<br><b>501677650001</b><br><button type="button" onclick="navigator.clipboard.writeText('501677650001').then(()=>this.textContent='Copied ♡',()=>alert('501677650001'))">Copy number</button></p></details><small>Your support is optional. Living Journal will always be free to use.</small></div>`;
 function home(){
  const flex=['food','transport','fun','skin'],tx=S.tx.filter(t=>t.date>=S.start&&t.date<=S.end&&t.type!=='in');
  const sisa=flex.reduce((a,c)=>a+S.budget[c],0)-sum(tx.filter(t=>flex.includes(t.cat)));
@@ -966,7 +967,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.val
  lj.hidden=page==='Keuangan'||page==='Profil';
  if(lj.hidden)return;
  ['home','hist','stat','prof','filters','ms'].forEach(i=>$(i).hidden=true);document.querySelector('#app nav').hidden=true;
- lj.innerHTML=page==='My Wellness'?wellness():page==='Career Board'?karier():page==='Beranda'?home():page==='Schedule'?schedule():page==='Amal Bloom'?amalPage():page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
+ lj.innerHTML=page==='My Wellness'?wellness():page==='Career Board'?karier():page==='Beranda'?home()+dukung():page==='Schedule'?schedule():page==='Amal Bloom'?amalPage():page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
  toggle()}
 function go(p){page=p;const fin=p==='Keuangan';
  document.querySelector(`[data-p=${p==='Profil'?'prof':'home'}]`).click();
@@ -1090,7 +1091,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!
 b.firstChild.classList.add('on')})();
 </script>
 <style>#app .chips:not(#qsp),#app nav:not(#mn){display:flex;flex-wrap:nowrap!important;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}#app .chips:not(#qsp)>*,#app nav:not(#mn)>button{flex:0 0 auto!important;min-width:max-content;white-space:nowrap}#app nav[hidden]{display:none!important}</style>
-<style>#smwT{position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:40}
+<style>#smwT{width:52px;height:52px;padding:0;border-radius:50%;font-size:24px;position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:40}
 #smw{position:fixed;inset:0;z-index:60;overflow:auto;background:#f9e9ec;padding:16px 16px 60px}#smw[hidden],#smwT[hidden]{display:none}
 #smw.penuh{display:flex;flex-direction:column;padding:0;overflow:hidden}#smw.penuh[hidden]{display:none}#smw .alat{display:flex;flex-wrap:wrap;gap:6px;padding:8px}#smw iframe{flex:1;width:100%;border:0}
 #smw .isi{max-width:560px;margin:auto}#smw .box{margin-bottom:12px}#smw label{display:block;margin-bottom:8px}
@@ -1117,7 +1118,7 @@ b.firstChild.classList.add('on')})();
 const DOM='@ruang.samawa';
 let db,au,me,ruang,K,G,stop,docs={},pantau=[],siap=false;
 const w=document.createElement('div');w.id='smw';w.hidden=true;
-const tb=document.createElement('button');tb.id='smwT';tb.type='button';tb.textContent='💍 Samawa';tb.hidden=true;
+const tb=document.createElement('button');tb.id='smwT';tb.type='button';tb.textContent='🤍';tb.setAttribute('aria-label','Samawa');tb.hidden=true;
 const lagu=new Audio('lagu1.mp3');lagu.loop=true;
 document.body.append(tb,w);
 const $=s=>w.querySelector(s);
