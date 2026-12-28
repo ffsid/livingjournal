@@ -716,6 +716,7 @@ function fase(n,on){
  :['🍂🧸','Fase Luteal: fokus, lalu melambat','Awalnya bisa fokus, lalu mungkin muncul PMS: kembung, lelah, atau mood naik turun. Sayangi diri dulu.'];
  return `<div class="box"><div style="font-size:56px;text-align:center">${i}</div><h2>${j}</h2><p>${t}</p><small>Perkiraan dari catatan haidmu; tiap tubuh bisa beda.</small></div>`}
 const dukung=()=>`<div class="box" lang="en" style="text-align:center"><h2>Enjoying Living Journal? ♡</h2><p>Living Journal is a little space created to make everyday life more organized, meaningful, and enjoyable.</p><p>It’s completely free for everyone, with no subscriptions, hidden fees, or required payments.</p><p>If you enjoy being here and appreciate this little project, you’re welcome to support its journey through a voluntary contribution.</p><details><summary class="main" style="cursor:pointer;font-weight:700;padding:10px">Support Living Journal ♡</summary><p>Bank Syariah Indonesia (BSI)<br><b>7376022662</b><br><button type="button" onclick="navigator.clipboard.writeText('7376022662').then(()=>this.textContent='Copied ♡',()=>alert('7376022662'))">Copy number</button></p><p>Bank Jago Syariah<br><b>501677650001</b><br><button type="button" onclick="navigator.clipboard.writeText('501677650001').then(()=>this.textContent='Copied ♡',()=>alert('501677650001'))">Copy number</button></p></details><small>Your support is optional. Living Journal will always be free to use.</small></div>`;
+window.bukaDukung=()=>{let d=document.getElementById('dkg');if(!d){d=document.createElement('dialog');d.id='dkg';d.style.cssText='border:0;background:transparent;padding:0;width:min(92vw,420px);max-height:88vh';d.innerHTML=dukung()+'<p style="text-align:center"><button type="button" onclick="this.closest(\'dialog\').close()">Close</button></p>';document.body.append(d)}d.showModal()};
 function home(){
  const flex=['food','transport','fun','skin'],tx=S.tx.filter(t=>t.date>=S.start&&t.date<=S.end&&t.type!=='in');
  const sisa=flex.reduce((a,c)=>a+S.budget[c],0)-sum(tx.filter(t=>flex.includes(t.cat)));
@@ -726,7 +727,7 @@ function home(){
  const keluar=sum(S.tx.filter(t=>t.date===today()&&t.type!=='in'));
  const q=[...L('amal'),...L('ramadan')].filter(r=>r.surat).sort((a,b)=>b.date.localeCompare(a.date))[0];
  const tgl=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- return `<h2>🌍 My Universe</h2><p><b>${tgl}</b></p><div class="box">${ingatK()}${infoHari()}<p>Pengeluaran hari ini: <b>${rp(keluar)}</b></p><p>Terakhir baca Quran: <b>${q?esc(q.surat)+' ayat '+esc(q.ayat||'-'):'belum ada'}</b></p></div><div class="orb"><div class="sun">${muka(md?.mood)}</div><div class="spin">${c.map(([go,a,b,col],i)=>`<button data-go="${go}" style="background:${col};left:${50+36*Math.cos(i*Math.PI/3)}%;top:${50+36*Math.sin(i*Math.PI/3)}%"><b>${a}</b><br>${esc(b)}</button>`).join('')}</div></div>`}
+ return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>🌍 My Universe</h2><button type="button" aria-label="Support Living Journal" onclick="bukaDukung()" style="width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;flex:none">🤍</button></div><p><b>${tgl}</b></p><div class="box">${ingatK()}${infoHari()}<p>Pengeluaran hari ini: <b>${rp(keluar)}</b></p><p>Terakhir baca Quran: <b>${q?esc(q.surat)+' ayat '+esc(q.ayat||'-'):'belum ada'}</b></p></div><div class="orb"><div class="sun">${muka(md?.mood)}</div><div class="spin">${c.map(([go,a,b,col],i)=>`<button data-go="${go}" style="background:${col};left:${50+36*Math.cos(i*Math.PI/3)}%;top:${50+36*Math.sin(i*Math.PI/3)}%"><b>${a}</b><br>${esc(b)}</button>`).join('')}</div></div>`}
 let tab='Harian',rTh=2027;
 const peta=t=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t)}`;
 function schedule(){
@@ -967,7 +968,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.val
  lj.hidden=page==='Keuangan'||page==='Profil';
  if(lj.hidden)return;
  ['home','hist','stat','prof','filters','ms'].forEach(i=>$(i).hidden=true);document.querySelector('#app nav').hidden=true;
- lj.innerHTML=page==='My Wellness'?wellness():page==='Career Board'?karier():page==='Beranda'?home()+dukung():page==='Schedule'?schedule():page==='Amal Bloom'?amalPage():page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
+ lj.innerHTML=page==='My Wellness'?wellness():page==='Career Board'?karier():page==='Beranda'?home():page==='Schedule'?schedule():page==='Amal Bloom'?amalPage():page==='Ramadan'?ramadan():cycle()+form('mood','Mood hari ini')+list('mood')+list('haid')+unduh('haid,mood');
  toggle()}
 function go(p){page=p;const fin=p==='Keuangan';
  document.querySelector(`[data-p=${p==='Profil'?'prof':'home'}]`).click();
@@ -1091,7 +1092,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!
 b.firstChild.classList.add('on')})();
 </script>
 <style>#app .chips:not(#qsp),#app nav:not(#mn){display:flex;flex-wrap:nowrap!important;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}#app .chips:not(#qsp)>*,#app nav:not(#mn)>button{flex:0 0 auto!important;min-width:max-content;white-space:nowrap}#app nav[hidden]{display:none!important}</style>
-<style>#smwT{width:52px;height:52px;padding:0;border-radius:50%;font-size:24px;position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:40}
+<style>#smwT{position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:40}
 #smw{position:fixed;inset:0;z-index:60;overflow:auto;background:#f9e9ec;padding:16px 16px 60px}#smw[hidden],#smwT[hidden]{display:none}
 #smw.penuh{display:flex;flex-direction:column;padding:0;overflow:hidden}#smw.penuh[hidden]{display:none}#smw .alat{display:flex;flex-wrap:wrap;gap:6px;padding:8px}#smw iframe{flex:1;width:100%;border:0}
 #smw .isi{max-width:560px;margin:auto}#smw .box{margin-bottom:12px}#smw label{display:block;margin-bottom:8px}
@@ -1110,7 +1111,7 @@ b.firstChild.classList.add('on')})();
 #smw h3{color:var(--ink)}
 #smw .alat{background:var(--bg);border-bottom:1px solid var(--c)}
 #smw .kepala{background:var(--hero);color:#fff;text-align:center;border-radius:6px 70px 6px 6px;padding:14px 16px 30px;margin-bottom:12px}
-#smw .judul{font-size:clamp(30px,8vw,52px);margin:14px 0 4px}#smw[data-palette=navy] .judul{font-family:'Cormorant Garamond',serif}
+#smw .judul{font-family:'Cormorant Garamond',serif;font-size:clamp(30px,8vw,52px);margin:14px 0 4px}#smw[data-palette=navy] .judul{font-family:'Cormorant Garamond',serif}
 #smw .pilih{display:flex;justify-content:center;gap:6px}#smw [data-p][aria-pressed=true]{background:var(--a)!important;color:var(--on)!important}
 </style>
 <script>
@@ -1118,7 +1119,7 @@ b.firstChild.classList.add('on')})();
 const DOM='@ruang.samawa';
 let db,au,me,ruang,K,G,stop,docs={},pantau=[],siap=false;
 const w=document.createElement('div');w.id='smw';w.hidden=true;
-const tb=document.createElement('button');tb.id='smwT';tb.type='button';tb.textContent='🤍';tb.setAttribute('aria-label','Samawa');tb.hidden=true;
+const tb=document.createElement('button');tb.id='smwT';tb.type='button';tb.textContent='💍 Samawa';tb.hidden=true;
 const lagu=new Audio('lagu1.mp3');lagu.loop=true;
 document.body.append(tb,w);
 const $=s=>w.querySelector(s);
