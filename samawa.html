@@ -23,7 +23,7 @@ label{display:flex;flex-direction:column;flex:1 1 120px;font-size:12px;color:var
 .bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%}
 .add{width:100%;margin-top:10px}.theme [aria-pressed=true]{outline:2px solid var(--c);font-weight:700}
 
-:root{--bg:#fff;--card:#fff;--ink:#35363a;--mute:#6c6d73;--line:#eedfe1;--a:#a85666;--b:#55575e;--c:#c98b95;--on:#fff;--hero:#f8e3e5;--head:'Manrope',sans-serif}
+:root{--bg:#fff;--card:#fff;--ink:#35363a;--mute:#6c6d73;--line:#eedfe1;--a:#a85666;--b:#55575e;--c:#c98b95;--on:#fff;--hero:#f8e3e5;--head:'Cormorant Garamond',serif}
 :root[data-palette=navy]{--bg:#f7f6f3;--ink:#17233d;--mute:#666b75;--line:#e3dac6;--a:#1b2d55;--b:#74767d;--c:#a88a4e;--hero:#1b2d55;--head:'Cormorant Garamond',serif}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#202124;--card:#2b2c30;--ink:#f4eeef;--mute:#b9b4b7;--line:#45464c;--a:#e7a9b4;--b:#c4c5cb;--c:#d99aa5;--on:#2b2022;--hero:#3a2f33}
 :root[data-palette=navy]:not([data-theme=light]){--bg:#0d1426;--card:#16203a;--ink:#f3ecdd;--line:#303c5c;--a:#dcc28c;--c:#c6a564;--on:#16203a;--hero:#1b2a4d}}
@@ -53,10 +53,10 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--
 .tl{list-style:none;margin:0;padding:0 0 0 8px}.tl li{border-left:2px solid var(--line);padding:0 0 14px 18px;position:relative}.tl li::before{content:'';position:absolute;left:-8px;top:4px;width:10px;height:10px;border:2px solid var(--c);border-radius:50%;background:var(--card)}.tl .ok::before{background:var(--c)}.tl .late::before{background:#b5456a;border-color:#b5456a}.tl .end::before{background:var(--a)}
 
 .theme{right:64px!important}
-#judul{overflow-wrap:anywhere}#ubah{align-self:center;font-size:13px;padding:3px 12px;border-radius:30px}
+#judul{overflow-wrap:anywhere}
 </style><script>if(parent!==window&&parent.smwDB)window.claude={use:async()=>parent.smwDB};</script>
 </head><body><main>
-<header><div class="theme"><button data-p="blush">Blush</button><button data-p="navy">Navy</button></div><h1 id="judul">Menuju Hari Kita</h1><button type="button" id="ubah">✏️ Ubah judul</button><div class="big" id="count"></div><div id="when"></div></header>
+<header><div class="theme"><button data-p="blush">Blush</button><button data-p="navy">Navy</button><button type="button" id="ubah" aria-label="Ubah judul">✏️</button></div><h1 id="judul">Menuju Hari Kita</h1><div class="big" id="count"></div><div id="when"></div></header>
 <p id="info" role="status">Memuat data…</p><nav id="nav"></nav><div id="view"></div></main>
 <script>
 const F={
