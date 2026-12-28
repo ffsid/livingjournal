@@ -53,9 +53,10 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--
 .tl{list-style:none;margin:0;padding:0 0 0 8px}.tl li{border-left:2px solid var(--line);padding:0 0 14px 18px;position:relative}.tl li::before{content:'';position:absolute;left:-8px;top:4px;width:10px;height:10px;border:2px solid var(--c);border-radius:50%;background:var(--card)}.tl .ok::before{background:var(--c)}.tl .late::before{background:#b5456a;border-color:#b5456a}.tl .end::before{background:var(--a)}
 
 .theme{right:64px!important}
+#judul{overflow-wrap:anywhere}#ubah{align-self:center;font-size:13px;padding:3px 12px;border-radius:30px}
 </style><script>if(parent!==window&&parent.smwDB)window.claude={use:async()=>parent.smwDB};</script>
 </head><body><main>
-<header><div class="theme"><button data-p="blush">Blush</button><button data-p="navy">Navy</button></div><h1>Menuju Hari Kita</h1><div class="big" id="count"></div><div id="when"></div></header>
+<header><div class="theme"><button data-p="blush">Blush</button><button data-p="navy">Navy</button></div><h1 id="judul">Menuju Hari Kita</h1><button type="button" id="ubah">✏️ Ubah judul</button><div class="big" id="count"></div><div id="when"></div></header>
 <p id="info" role="status">Memuat data…</p><nav id="nav"></nav><div id="view"></div></main>
 <script>
 const F={
@@ -105,7 +106,7 @@ const ring=(v,c='b')=>`<div class="ring" style="background:conic-gradient(var(--
 function next(){const L=S.t.filter(r=>r.st!='Selesai').sort((a,b)=>(a.tgl||'9').localeCompare(b.tgl||'9')).slice(0,3);return card('Langkah berikutnya',L.map(r=>`<p><b>${esc(r.n||'Tanpa nama')}</b><br>${esc(r.pj)}, ${r.tgl?new Date(r.tgl+'T00:00').toLocaleDateString('id-ID',{dateStyle:'medium'}):'belum ada tenggat'}${late(r)?' (terlambat)':''}</p>`).join('')||'<p>Belum ada tugas. Tambahkan di menu Tugas.</p>')}
 function item(k,r,cols){const sub=k=='b'?`${+r.paid||0} dari ${+r.plan||0} jt`:k=='g'?`${+r.jml||0} orang, ${r.st}`:k=='r'?r.jam:k=='t'?`${r.pj}${late(r)?', terlambat':', '+r.st}`:r.st||'';
 return `<div class="row">${k=='t'?`<button data-done="${esc(r.id)}" aria-label="Tandai selesai" aria-pressed="${r.st=='Selesai'}">${r.st=='Selesai'?'✓':'○'}</button>`:''}<details data-o="${esc(r.id)}"${open.has(r.id)?' open':''}><summary><b>${esc(r.n||'Isian baru')}</b><span>${esc(sub)}</span></summary><div class="item">${cols.map(c=>field(k,r,c)).join('')}<button data-del="${k}" data-id="${esc(r.id)}">${armed==r.id?'Yakin hapus?':'Hapus'}</button></div></details></div>`}
-function draw(){pending=0;const w=new Date(S.date+'T00:00'),n=Math.ceil((w-new Date())/864e5);$('count').textContent=n>0?n+' hari':'Hari H';$('when').textContent=w.toLocaleDateString('id-ID',{dateStyle:'full'});
+function draw(){pending=0;$('judul').textContent=S.judul||'Menuju Hari Kita';const w=new Date(S.date+'T00:00'),n=Math.ceil((w-new Date())/864e5);$('count').textContent=n>0?n+' hari':'Hari H';$('when').textContent=w.toLocaleDateString('id-ID',{dateStyle:'full'});
 $('nav').innerHTML=Object.keys(P).map(x=>`<button aria-current="${x==tab}">${x}</button>`).join('');let h='';
 if(tab=='Beranda'){const done=S.t.filter(r=>r.st=='Selesai').length,L=S.t.filter(late);h=card('Ringkasan',meter('Tugas selesai',pct(done,S.t.length),done+' dari '+S.t.length)+meter('Sudah dibayar',pct(sum(S.b,'paid'),sum(S.b,'plan')),sum(S.b,'paid')+' dari '+sum(S.b,'plan')+' jt','b')+`<p>${L.length?'Dahulukan: '+L.map(r=>esc(r.n)).join(', '):'Tidak ada tugas terlambat.'}</p><label>Tanggal pernikahan<input type="date" id="date" value="${esc(S.date)}"></label>`)}
 if(Object.keys(F).every(k=>!S[k].length))h+='<button class="add" id="start">Isi dengan data contoh</button><p></p>';
@@ -114,19 +115,20 @@ const busy=()=>$('view').contains(document.activeElement)&&document.activeElemen
 const refresh=()=>{if(busy())pending=1;else draw()};
 $('view').addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy())draw()},200));
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.textContent;draw()}};
-$('view').onchange=e=>{const x=e.target,{k,id,f}=x.dataset;if(x.id=='flt'){flt=x.value;x.blur();draw()}else if(x.id=='date'&&x.value){S.date=x.value;if(db)write('meta/main',()=>db.doc('meta/main').set({date:S.date}));else local();x.blur();draw()}else if(k){const r=S[k].find(r=>r.id==id);if(!r)return;r[f]=x.type=='number'?+x.value:x.value;if(db)write(k+'/'+id,()=>db.doc(k+'/'+id).update({[f]:r[f]}));else local();pending=1;if(x.tagName=='SELECT'){x.blur();draw()}}};
+$('view').onchange=e=>{const x=e.target,{k,id,f}=x.dataset;if(x.id=='flt'){flt=x.value;x.blur();draw()}else if(x.id=='date'&&x.value){S.date=x.value;if(db)write('meta/main',()=>db.doc('meta/main').set({date:S.date,judul:S.judul||''}));else local();x.blur();draw()}else if(k){const r=S[k].find(r=>r.id==id);if(!r)return;r[f]=x.type=='number'?+x.value:x.value;if(db)write(k+'/'+id,()=>db.doc(k+'/'+id).update({[f]:r[f]}));else local();pending=1;if(x.tagName=='SELECT'){x.blur();draw()}}};
 $('view').addEventListener('toggle',e=>{const id=e.target.dataset.o;if(id)e.target.open?open.add(id):open.delete(id)},true);
 $('view').onclick=e=>{const x=e.target.closest('button');if(!x)return;const{add,del,id,done}=x.dataset;if(done){const r=S.t.find(r=>r.id==done);r.st=r.st=='Selesai'?'Belum':'Selesai';put('t',r);draw();return}if(x.dataset.pick){pick=x.dataset.pick;draw();return}
 if(add){const r={id:uid()};F[add].slice(1).forEach(([f,,t])=>r[f]=Array.isArray(t)?t[0]:t=='number'?0:'');if(add=='t')flt='Semua';S[add].push(r);open.add(r.id);put(add,r);draw()}
 else if(del){if(armed!=id){armed=id;draw();return}S[del]=S[del].filter(r=>r.id!=id);if(db)write(del+'/'+id,()=>db.doc(del+'/'+id).delete());else local();draw()}
-else if(x.id=='start'){const E=example();S.date=E.date;if(db)write('meta/main',()=>db.doc('meta/main').set({date:E.date}));for(const k in F){S[k]=E[k].map(r=>({id:uid(),...r}));S[k].forEach(r=>put(k,r))}draw()}};
+else if(x.id=='start'){const E=example();S.date=E.date;if(db)write('meta/main',()=>db.doc('meta/main').set({date:E.date,judul:S.judul||''}));for(const k in F){S[k]=E[k].map(r=>({id:uid(),...r}));S[k].forEach(r=>put(k,r))}draw()}};
 (async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){}
 if(!db){try{Object.assign(S,JSON.parse(localStorage.getItem('nikah-v3')))}catch(e){}say('Mode satu perangkat: data belum tersinkron.');draw();return}
 const timer=setTimeout(()=>say('Belum tersambung. Coba buka ulang halaman.'),10000);
 const ready=k=>{seen[k]=1;if(Object.keys(seen).length>Object.keys(F).length){clearTimeout(timer);say('Data bersama: perubahan tersimpan untuk semua yang punya akses.');refresh()}},fail=()=>say('Data tidak bisa dibaca. Cek aksesmu.');
 for(const k in F)db.collection(k).onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;S[k]=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.id.localeCompare(b.id));ready(k)},fail);
-db.doc('meta/main').onSnapshot(s=>{if(s.exists)S.date=s.data().date;ready('meta')},fail)})();
+db.doc('meta/main').onSnapshot(s=>{if(s.exists){S.date=s.data().date||S.date;S.judul=s.data().judul||''}ready('meta')},fail)})();
 
+$('ubah').onclick=()=>{const v=prompt('Tulis nama kalian atau hashtag wedding (kosongkan untuk judul awal)',S.judul||'');if(v===null)return;S.judul=v.trim().slice(0,60);if(db)write('meta/main',()=>db.doc('meta/main').set({date:S.date,judul:S.judul}));else local();draw()};
 function palette(v){document.documentElement.dataset.palette=v;try{localStorage.setItem('nikah-palet',v)}catch(e){}document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==v))}
 document.querySelector('.theme').onclick=e=>{const v=e.target.dataset.p;if(v)palette(v)};
 let pv='navy';try{pv=localStorage.getItem('nikah-palet')||pv}catch(e){}palette(pv);
