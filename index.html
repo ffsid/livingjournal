@@ -357,6 +357,7 @@ function enter(email){
   render();
   fillProfile();
   show(S.profile ? 'home' : 'prof');
+  if(window.ljBuka)ljBuka(S.profile ? 'Beranda' : 'Profil');
 }
 const sum = a => a.reduce((t,x)=>t+x.amount,0);
 const BASE=CATS.slice();
@@ -1007,6 +1008,7 @@ const old=render;
 render=()=>{old();if(!started){started=true;if($('prof').hidden)return go('Beranda');page='Profil'}draw()};
 if(!$('app').hidden)render();
 Object.assign(window,{tabel,pie,garisSvg});
+window.ljBuka=p=>{started=true;go(p);document.querySelectorAll('#bawah button').forEach(b=>b.classList.toggle('on',b.dataset.go===p))};
 document.querySelector('#app nav').addEventListener('click',e=>{if(['ms','hist','stat'].includes(e.target.dataset.p)&&page!=='Keuangan'){page='Keuangan';mn.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.go===page));lj.hidden=true}});
 })();
 </script>
