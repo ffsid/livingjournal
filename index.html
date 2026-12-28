@@ -1099,6 +1099,19 @@ b.firstChild.classList.add('on')})();
 #smw .st{display:flex;margin:4px 0 10px;text-align:center;cursor:pointer}#smw .kw{display:inline-block;width:10px;height:10px;margin:0 4px}#smw .dn{width:160px;height:160px;border-radius:50%;margin:auto;-webkit-mask:radial-gradient(transparent 45%,#000 46%);mask:radial-gradient(transparent 45%,#000 46%)}
 @media print{body>*:not(#smw){display:none!important}#smw{position:static;overflow:visible}#smw .menu,#smw button,#smw select{display:none}#smw *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 #smw .baris small{display:block;margin-bottom:6px}</style>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet"><style>
+#smw{--bg:#fff;--card:#fff;--ink:#35363a;--line:#eedfe1;--a:#a85666;--on:#fff;--c:#c98b95;--hero:linear-gradient(135deg,#3b3c42,#8d5561)}
+#smw[data-palette=navy]{--bg:#f7f6f3;--ink:#17233d;--line:#e3dac6;--a:#1b2d55;--c:#a88a4e;--hero:linear-gradient(135deg,#0f1c3b,#24386b)}
+@media(prefers-color-scheme:dark){#smw{--bg:#202124;--card:#2b2c30;--ink:#f4eeef;--line:#45464c;--a:#e7a9b4;--on:#2b2022;--c:#d99aa5}
+#smw[data-palette=navy]{--bg:#0d1426;--card:#16203a;--ink:#f3ecdd;--line:#303c5c;--a:#dcc28c;--on:#16203a;--c:#c6a564}}
+#smw{background:var(--bg)!important;color:var(--ink)}
+#smw .box,#smw button,#smw input{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+#smw h3{color:var(--ink)}
+#smw .alat{background:var(--bg);border-bottom:1px solid var(--c)}
+#smw .kepala{background:var(--hero);color:#fff;text-align:center;border-radius:6px 70px 6px 6px;padding:14px 16px 30px;margin-bottom:12px}
+#smw .judul{font-size:clamp(30px,8vw,52px);margin:14px 0 4px}#smw[data-palette=navy] .judul{font-family:'Cormorant Garamond',serif}
+#smw .pilih{display:flex;justify-content:center;gap:6px}#smw [data-p][aria-pressed=true]{background:var(--a)!important;color:var(--on)!important}
+</style>
 <script>
 (()=>{
 const DOM='@ruang.samawa';
@@ -1109,11 +1122,14 @@ const lagu=new Audio('lagu1.mp3');lagu.loop=true;
 document.body.append(tb,w);
 const $=s=>w.querySelector(s);
 const galat=e=>alert('Gagal: '+(e.code==='permission-denied'?'akses ditolak. Cek rules Firestore.':e.message));
-const layar=h=>{w.innerHTML=`<div class="isi"><p><button data-s="tutup">Kembali</button> <button data-s="musik">${lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}</button></p><h2>💍 Ruang Samawa</h2>${h}</div>`};
+const tema=v=>{try{if(v)localStorage.setItem('nikah-palet',v);else v=localStorage.getItem('nikah-palet')}catch(e){}
+ w.dataset.palette=v||'navy';w.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===w.dataset.palette))};
+window.addEventListener('storage',e=>{if(e.key==='nikah-palet')tema()});
+const layar=isi=>{w.innerHTML=`<div class="isi"><p><button data-s="tutup">Kembali</button> <button data-s="musik">${lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}</button></p><div class="kepala"><div class="pilih"><button data-p="blush">Blush</button><button data-p="navy">Navy</button></div><div class="judul">Menuju Hari Kita</div><div>Ruang Samawa</div></div>${isi}</div>`;tema()};
 const lepas=()=>{stop&&stop();stop=null;K=null;ruang=null;docs={};pantau=[];siap=false;w.classList.remove('penuh')};
 
 function pintu(){lepas();layar(`<div class="box"><h3>Masuk dengan email sendiri</h3><button data-s="email">Buka ruang kita</button></div>
-<form class="box" data-f="bersama"><h3>Masuk dengan akun bersama</h3><label>Nama ruang<input name="n" required></label><label>Sandi masuk bersama<input name="p" type="password" required></label><button>Masuk</button></form>`)}
+<form class="box" data-f="bersama"><h3>Masuk dengan akun bersama</h3><label>Nama ruang (bukan email)<input name="n" autocomplete="off" placeholder="contoh: tes-samawa" required></label><label>Sandi masuk bersama<input name="p" type="password" autocomplete="new-password" required></label><button>Masuk</button></form>`)}
 
 async function cari(pakai,bersama){
  au=pakai.auth();db=pakai.firestore();me=au.currentUser;
@@ -1142,7 +1158,7 @@ window.smwDB={
 function dalam(){
  const own=ruang.owner===me.uid;
  w.classList.add('penuh');
- w.innerHTML=`<div class="alat"><button data-s="tutup">Kembali</button><button data-s="musik">${lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}</button><button data-s="excel">Unduh Excel</button>${own?`${ruang.bersama?'':'<button data-s="akun">Aktifkan akun bersama</button>'}<button data-s="hapusruang">Hapus ruang</button>`:''}<button data-s="kunci">Kunci ruang</button></div><iframe title="Menuju Hari Kita"></iframe>`;
+ w.innerHTML=`<div class="alat"><button data-s="tutup">Kembali</button><button data-s="musik">${lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}</button><button data-s="excel">Unduh Excel</button>${own?`${ruang.bersama?'':'<button data-s="akun">Aktifkan akun bersama</button>'}<button data-s="hapusruang">Hapus ruang</button>`:''}<button data-s="kunci">Kunci ruang</button></div><iframe title="Menuju Hari Kita"></iframe>`;tema();
  let urut=0;
  stop=ruang.ref.collection('items').onSnapshot(async q=>{
   const n=++urut,h=await Promise.all(q.docs.map(async d=>{try{return await bukaSegel(d.data(),K)}catch(e){return null}}));
@@ -1171,6 +1187,7 @@ w.addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();
  }catch(x){galat(x)}});
 
 w.addEventListener('click',async e=>{const t=e.target,d=t.dataset;try{
+ if(d.p)tema(d.p);
  if(d.s==='excel')await excel();
  if(d.s==='tutup'){lagu.pause();lepas();w.hidden=true}
  if(d.s==='musik'){if(lagu.paused){await lagu.play().catch(()=>alert('File lagu1.mp3 belum ada.'))}else lagu.pause();t.textContent=lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}
