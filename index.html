@@ -1090,5 +1090,100 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!
 b.firstChild.classList.add('on')})();
 </script>
 <style>#app .chips:not(#qsp),#app nav:not(#mn){display:flex;flex-wrap:nowrap!important;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}#app .chips:not(#qsp)>*,#app nav:not(#mn)>button{flex:0 0 auto!important;min-width:max-content;white-space:nowrap}#app nav[hidden]{display:none!important}</style>
+<style>#smwT{position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:40}
+#smw{position:fixed;inset:0;z-index:60;overflow:auto;background:#f9e9ec;padding:16px 16px 60px}#smw[hidden],#smwT[hidden]{display:none}
+#smw .isi{max-width:560px;margin:auto}#smw .box{margin-bottom:12px}#smw label{display:block;margin-bottom:8px}
+#smw input:not([type=checkbox]),#smw textarea{display:block;width:100%;box-sizing:border-box;font-size:16px}
+#smw .baris{border-top:1px solid #d98f9c;padding:8px 0}#smw .baris small{display:block;margin-bottom:6px}</style>
+<script>
+(()=>{
+const KAT=['Dokumen KUA','Budget & tabungan','Vendor','Tamu','Timeline','Diskusi pranikah'];
+const DOM='@ruang.samawa';
+let db,au,me,ruang,K,G,stop,items=[],edit=null,pilih=KAT[0];
+const w=document.createElement('div');w.id='smw';w.hidden=true;
+const tb=document.createElement('button');tb.id='smwT';tb.type='button';tb.textContent='💍 Samawa';tb.hidden=true;
+const lagu=new Audio('lagu1.mp3');lagu.loop=true;
+document.body.append(tb,w);
+const $=s=>w.querySelector(s);
+const galat=e=>alert('Gagal: '+(e.code==='permission-denied'?'akses ditolak. Cek rules Firestore.':e.message));
+const layar=h=>{w.innerHTML=`<div class="isi"><p><button data-s="tutup">Kembali</button> <button data-s="musik">${lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}</button></p><h2>💍 Ruang Samawa</h2>${h}</div>`};
+const lepas=()=>{stop&&stop();stop=null;K=null;ruang=null;items=[];edit=null};
+
+function pintu(){lepas();layar(`<div class="box"><h3>Masuk dengan email sendiri</h3><button data-s="email">Buka ruang kita</button></div>
+<form class="box" data-f="bersama"><h3>Masuk dengan akun bersama</h3><label>Nama ruang<input name="n" required></label><label>Sandi masuk bersama<input name="p" type="password" required></label><button>Masuk</button></form>`)}
+
+async function cari(pakai,bersama){
+ au=pakai.auth();db=pakai.firestore();me=au.currentUser;
+ if(!me)return alert('Login dulu di halaman utama aplikasi.');
+ if(!bersama&&!me.emailVerified){
+  await me.reload();await me.getIdToken(true);
+  if(!me.emailVerified)return layar(`<div class="box"><p>Email ${esc(me.email)} belum terverifikasi.</p><button data-s="verif">Kirim email verifikasi</button> <button data-s="email">Sudah, cek lagi</button></div>`)}
+ const c=db.collection('samawa');
+ const q=await (bersama?c.where('bersama','==',me.email):c.where('emails','array-contains',me.email)).get();
+ if(q.empty){
+  if(bersama)return alert('Akun bersama ini belum punya ruang.');
+  return layar(`<form class="box" data-f="buat"><h3>Buat ruang</h3><label>Email pasangan<input name="e" type="email" required></label><label>Sandi catatan Samawa (min. 10 karakter)<input name="s" type="password" minlength="10" required></label><p>Sandi ini tidak bisa dipulihkan kalau lupa.</p><button>Buat ruang</button></form>`)}
+ const d=q.docs.find(x=>x.data().owner===me.uid)||q.docs[0];ruang={id:d.id,ref:d.ref,...d.data()};
+ layar(`<form class="box" data-f="buka"><p>Ruang dibuat oleh ${esc(ruang.pemilik)}</p><label>Sandi catatan Samawa<input name="s" type="password" required></label><button>Buka catatan</button> ${!bersama&&ruang.owner!==me.uid?'<button type="button" data-s="keluar">Tolak / keluar</button>':''}</form>`)}
+
+function dalam(){
+ stop=ruang.ref.collection('items').onSnapshot(async q=>{
+  const h=await Promise.all(q.docs.map(async d=>{try{return {id:d.id,...await bukaSegel(d.data(),K)}}catch(e){return null}}));
+  items=h.filter(Boolean);daftar()},galat);
+ const own=ruang.owner===me.uid;
+ layar(`<div class="chips">${KAT.map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>
+ <form class="box" data-f="item"><label>Judul<input name="judul" required></label><label>Nominal (Rp)<input name="nom" type="number" min="0"></label><label>Tanggal<input name="tgl" type="date"></label><label>Catatan<textarea name="cat"></textarea></label><label>Diisi oleh<input name="oleh" required></label><button>Simpan</button></form>
+ <div id="smwL"></div>
+ <p>${own?`${ruang.bersama?'Akun bersama aktif. ':'<button data-s="akun">Aktifkan akun bersama</button> '}<button data-s="hapusruang">Hapus ruang</button>`:''} <button data-s="kunci">Kunci ruang</button></p>`)}
+
+function daftar(){
+ const l=$('#smwL');if(!l)return;
+ w.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===pilih));
+ const x=items.filter(i=>i.kat===pilih).sort((a,b)=>(a.tgl||'9').localeCompare(b.tgl||'9'));
+ const total=x.reduce((a,i)=>a+(+i.nom||0),0);
+ l.innerHTML=`<div class="box"><h3>${pilih}</h3>${total?`<p>Total: Rp${total.toLocaleString('id-ID')}</p>`:''}${x.map(i=>`<div class="baris"><label><input type="checkbox" data-c="${i.id}" ${i.ok?'checked':''}> <b>${esc(i.judul)}</b></label><small>${esc([i.tgl,i.nom&&'Rp'+(+i.nom).toLocaleString('id-ID'),i.cat,'oleh '+i.oleh].filter(Boolean).join(', '))}</small><button data-e="${i.id}">Ubah</button> <button data-h="${i.id}">Hapus</button></div>`).join('')||'<p>Belum ada catatan. Tambahkan yang pertama di atas.</p>'}</div>`}
+
+const simpan=async(i)=>{const {id,...isi}=i,c=ruang.ref.collection('items');(id?c.doc(id):c.doc()).set(await segel(isi,K,G)).catch(galat)};
+
+w.addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();
+ const f=e.target.dataset.f,v=Object.fromEntries(new FormData(e.target));
+ try{
+  if(f==='bersama'){const a=firebase.apps.find(x=>x.name==='smw')||firebase.initializeApp(FIREBASE_CONFIG,'smw');
+   await a.auth().signInWithEmailAndPassword(v.n.trim().toLowerCase()+DOM,v.p);await cari(a,true)}
+  if(f==='buat'){const p=v.e.trim().toLowerCase();if(p===me.email)return alert('Pakai email pasangan, bukan emailmu.');
+   const g=crypto.getRandomValues(new Uint8Array(16)),k=await kunci(v.s,g);
+   await db.collection('samawa').add({owner:me.uid,pemilik:me.email,emails:[me.email,p],bersama:'',cek:await segel({ok:1},k,g)});
+   await cari(firebase.app(),false)}
+  if(f==='buka'){const g=un64(ruang.cek.garam),k=await kunci(v.s,g);
+   try{await bukaSegel(ruang.cek,k)}catch(x){return alert('Sandi salah.')}
+   K=k;G=g;dalam()}
+  if(f==='item'){const lama=items.find(i=>i.id===edit)||{kat:pilih,ok:false};
+   await simpan({...lama,...v});edit=null;const o=v.oleh;e.target.reset();e.target.oleh.value=o}
+ }catch(x){galat(x)}});
+
+w.addEventListener('click',async e=>{const t=e.target,d=t.dataset;try{
+ if(d.k){pilih=d.k;edit=null;daftar()}
+ if(d.e){const i=items.find(x=>x.id===d.e),f=$('[data-f=item]');edit=i.id;['judul','nom','tgl','cat','oleh'].forEach(n=>f[n].value=i[n]||'');f.scrollIntoView()}
+ if(d.h&&confirm('Hapus catatan ini?'))await ruang.ref.collection('items').doc(d.h).delete();
+ if(d.c)await simpan({...items.find(x=>x.id===d.c),ok:t.checked});
+ if(d.s==='tutup'){lagu.pause();lepas();w.hidden=true}
+ if(d.s==='musik'){if(lagu.paused){await lagu.play().catch(()=>alert('File lagu1.mp3 belum ada.'))}else lagu.pause();t.textContent=lagu.paused?'🔇 Putar lagu':'🎵 Jeda lagu'}
+ if(d.s==='email'){lagu.play().catch(()=>{});await cari(firebase.app(),false)}
+ if(d.s==='verif'){await me.sendEmailVerification();alert('Cek inbox atau spam.')}
+ if(d.s==='kunci'){if(firebase.apps.some(x=>x.name==='smw'))await firebase.app('smw').auth().signOut();pintu()}
+ if(d.s==='keluar'&&confirm('Keluar dari ruang ini?')){await ruang.ref.update({emails:ruang.emails.filter(x=>x!==me.email)});pintu()}
+ if(d.s==='akun'){const n=(prompt('Nama ruang (huruf/angka, tanpa spasi)')||'').trim().toLowerCase();if(!/^[a-z0-9-]{4,30}$/.test(n))return alert('Pakai 4-30 huruf, angka, atau tanda minus.');
+  const p=prompt('Sandi masuk bersama (min. 10 karakter)')||'';if(p.length<10)return alert('Sandi terlalu pendek.');
+  const a=firebase.apps.find(x=>x.name==='smw')||firebase.initializeApp(FIREBASE_CONFIG,'smw');
+  await a.auth().createUserWithEmailAndPassword(n+DOM,p);await a.auth().signOut();
+  await ruang.ref.update({bersama:n+DOM});ruang.bersama=n+DOM;t.replaceWith('Akun bersama aktif. ')}
+ if(d.s==='hapusruang'&&confirm('Hapus ruang dan SEMUA catatan berdua? Sudah sepakat dengan pasangan?')){
+  const q=await ruang.ref.collection('items').get();for(const x of q.docs)await x.ref.delete();await ruang.ref.delete();pintu()}
+}catch(x){galat(x)}});
+
+tb.onclick=()=>{w.hidden=false;pintu()};
+const tunggu=setInterval(()=>{if(window.firebase&&firebase.apps.length&&firebase.firestore){clearInterval(tunggu);tb.hidden=false;firebase.auth().onAuthStateChanged(u=>{if(!u&&db===firebase.firestore()){lepas();w.hidden=true;lagu.pause()}})}},300);
+})();
+</script>
 </body>
 </html>
