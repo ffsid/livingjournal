@@ -1131,8 +1131,7 @@ window.addEventListener('storage',e=>{if(e.key==='nikah-palet')tema()});
 const layar=isi=>{w.innerHTML=`<div class="isi"><p><button data-s="tutup">Kembali</button></p><div class="kepala"><div class="pilih"><button data-p="blush">Blush</button><button data-p="navy">Navy</button></div><div class="judul">Menuju Hari Kita</div><div>Ruang Samawa</div></div>${isi}</div>`;tema()};
 const lepas=()=>{stop&&stop();stop=null;K=null;ruang=null;docs={};pantau=[];siap=false;w.classList.remove('penuh')};
 
-function pintu(){lepas();layar(`<div class="box"><h3>Masuk dengan email sendiri</h3><button data-s="email">Buka ruang kita</button></div>
-<form class="box" data-f="bersama"><h3>Masuk dengan akun bersama</h3><label>Nama ruang (bukan email)<input name="n" autocomplete="off" placeholder="contoh: tes-samawa" required></label><label>Sandi masuk bersama<input name="p" type="password" autocomplete="new-password" required></label><button>Masuk</button></form>`)}
+function pintu(){lepas();layar(`<div class="box"><h3>Ruang berdua</h3><button data-s="email">Buka ruang kita</button></div>`)}
 
 async function cari(pakai,bersama){
  au=pakai.auth();db=pakai.firestore();me=au.currentUser;
@@ -1161,7 +1160,7 @@ window.smwDB={
 function dalam(){
  const own=ruang.owner===me.uid;
  w.classList.add('penuh');
- w.innerHTML=`<div class="alat"><button data-s="tutup">Kembali</button><button data-s="excel">Unduh Excel</button>${own?`${ruang.bersama?'':'<button data-s="akun">Aktifkan akun bersama</button>'}<button data-s="hapusruang">Hapus ruang</button>`:''}<button data-s="kunci">Kunci ruang</button></div><iframe title="Menuju Hari Kita"></iframe>`;tema();
+ w.innerHTML=`<div class="alat"><button data-s="tutup">Kembali</button><button data-s="excel">Unduh Excel</button>${own?`<button data-s="hapusruang">Hapus ruang</button>`:''}<button data-s="kunci">Kunci ruang</button></div><iframe title="Menuju Hari Kita"></iframe>`;tema();
  let urut=0;
  stop=ruang.ref.collection('items').onSnapshot(async q=>{
   const n=++urut,h=await Promise.all(q.docs.map(async d=>{try{return await bukaSegel(d.data(),K)}catch(e){return null}}));
