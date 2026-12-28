@@ -292,7 +292,7 @@ function msDraw(){
  +box('Catat tabungan',`<form data-msf="tx" class="grid"><label>Tanggal<input name="d" type="date" required value="${today()}"></label><label>Jenis${pil('j',['Setor','Tarik'])}</label><label>Nominal (Rp)<input name="n" type="number" min="1" required></label><label>Pos${pil('p',P.map(x=>x[0]))}</label><label>Tempat${pil('t',W)}</label><label>Catatan<input name="c"></label><button class="main">Simpan transaksi</button></form><h3>Tambah pos baru</h3><form data-msf="pos" class="grid"><label>Nama pos<input name="p" required maxlength="24"></label><label>Target (Rp)<input name="n" type="number" min="1" required></label><button>Tambah pos</button></form><h3>Tambah tempat baru</h3><form data-msf="tmp" class="grid"><label>Nama tempat<input name="w" required maxlength="24"></label><button>Tambah tempat</button></form>`)
  +box('Ringkasan periode',`<div class="kotakms">${[['Saldo total',rp(net(T))],['Setor',rp(jml(setor(a).map(x=>x.n)))],['Tarik',rp(jml(a.filter(x=>x.j==='Tarik').map(x=>x.n)))],['Transaksi',a.length]].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('')}</div>`)
  +(box('Saldo bersih per bulan (batang)',`${a.length?'':'<p>Belum ada transaksi di periode ini.</p>'}<div class="grafik">${bln.map(([k,v])=>`<i title="${k}: ${rp(v)}" style="height:${Math.max(3,Math.abs(v)/Math.max(...bln.map(x=>Math.abs(x[1])),1)*100)}%${v<0?';background:#f2b8c0':''}"></i>`).join('')}</div>${tabel(['Bulan','Bersih'],bln.map(([k,v])=>[k,rp(v)]))}`)
- +box('Porsi setoran per pos',pie(msGrup(setor(a),x=>x.p,y=>jml(y.map(x=>x.n)))))+box('Pertumbuhan tabungan',garisSvg(bln.map(([k,v])=>[k+'-01',c+=v]),true))
+ +box('Porsi setoran per pos',pie(msGrup(setor(a),x=>x.p,y=>jml(y.map(x=>x.n)))))+box('Proporsi saldo per tempat',pie(msGrup(T,x=>x.t))+tabel(['Tempat','Saldo'],msGrup(T,x=>x.t).map(([k,v])=>[esc(k),rp(v)])))+box('Pertumbuhan tabungan',garisSvg(bln.map(([k,v])=>[k+'-01',c+=v]),true))
  +box('Tabel transaksi',tabel(['Tanggal','Jenis','Nominal','Pos','Tempat','Catatan','Aksi'],a.map(x=>[x.d,x.j,rp(x.n),esc(x.p),esc(x.t),esc(x.c||''),`<button type="button" data-msubah="${x.id}">Ubah</button> <button type="button" data-msbuang="${x.id}">Hapus</button>`]))))}
 function msIsiForm(){const x=MS().T.find(t=>t.id===msEd),f=document.querySelector('[data-msf="tx"]');if(!x||!f)return;
  ['d','j','p','t','c'].forEach(k=>f.elements[k].value=x[k]||'');f.elements.n.value=x.n;
@@ -334,7 +334,7 @@ document.addEventListener('submit',e=>{const k=e.target.dataset.msf;if(!k)return
  if(k==='pos'){const p=f.p.trim();if(!p||m.P.some(x=>x[0]===p))return alert('Isi nama pos yang belum ada.');m.P.push([p,+f.n])}
  if(k==='tmp'){const w=f.w.trim();if(!w||m.W.includes(w))return alert('Isi nama tempat yang belum ada.');m.W.push(w)}
  save();msDraw()});
-document.addEventListener('change',e=>{const k=e.target.dataset.msd;if(!k||!e.target.value)return;msPilih=true;if(k==='a')msA=e.target.value;else msB=e.target.value;msDraw()});
+document.addEventListener('change',e=>{const q=e.target.dataset.qdone;if(q){S.log.qadha.find(r=>r.id===q).status=e.target.checked?'Sudah':'Belum';save();return}const k=e.target.dataset.msd;if(!k||!e.target.value)return;msPilih=true;if(k==='a')msA=e.target.value;else msB=e.target.value;msDraw()});
 document.addEventListener('click',e=>{const t=e.target,m=()=>MS();
  if(t.dataset.p==='ms')msDraw();
  if(t.dataset.msubah){msEd=t.dataset.msubah;msDraw();msIsiForm()}
@@ -359,7 +359,14 @@ function enter(email){
   show(S.profile ? 'home' : 'prof');
 }
 const sum = a => a.reduce((t,x)=>t+x.amount,0);
-const catOf = id => CATS.find(c=>c[0]===id);
+const BASE=CATS.slice();
+function sinkronKantong(){const h=S.hapusKantong||[];CATS.length=0;CATS.push(...BASE.filter(c=>!h.includes(c[0])),...(S.kantong||[]))}
+document.addEventListener('click',e=>{const t=e.target;
+ if(t.dataset.ktambah){const n=prompt('Nama kantong baru:')?.trim();if(!n)return;const id='k'+Date.now().toString(36),w=['#a9c1d6','#f1dfb6','#c3d9cf','#f2c9b5','#cfcbe6','#efc7d3'];
+  (S.kantong||=[]).push([id,n.slice(0,40),0,w[S.kantong.length%w.length]]);S.budget[id]=0;save();render()}
+ if(t.dataset.khapus){const id=t.dataset.khapus;if(!confirm(`Hapus kantong "${catLabel(id)}"? Riwayat transaksinya tetap tersimpan.`))return;
+  (S.hapusKantong||=[]).push(id);S.budget[id]=0;save();render()}});
+const catOf = id => CATS.find(c=>c[0]===id)||[...BASE,...(S.kantong||[])].find(c=>c[0]===id)||[id,'Kantong lama',0,'#c9ced6'];
 const catLabel = id => S.names[id] || catOf(id)[1];
 
 function fillProfile(){
@@ -377,6 +384,7 @@ function render(){
   const inRange = S.tx.filter(t=>t.date>=S.start && t.date<=S.end);
   const period = inRange.filter(t=>t.type!=='in'), income = sum(inRange.filter(t=>t.type==='in'));
   const used = id => sum(period.filter(t=>t.cat===id));
+  sinkronKantong();
   const saved = used('nabung'), spent = sum(period)-saved;
   const free = S.salary + income - Object.values(S.budget).reduce((a,b)=>a+b,0);
   $('summary').innerHTML = [['Gaji',S.salary,income?'Pemasukan tambahan '+rp(income):''],['Sudah terpakai',spent,'Tabungan '+rp(saved)+' dihitung terpisah'],['Sisa uang makan',S.budget.food-used('food')],['Belum dialokasikan',free,free<0?'Alokasi melebihi gaji, atur lagi yuk':'']]
@@ -409,7 +417,7 @@ function render(){
     const b=S.budget[id], u=used(id), pct=b?Math.round(u/b*100):0, save_=id==='nabung', left=b-u;
     return `<div class="pocket" style="background:${color}"><h3><input class="nm" maxlength="40" data-n="${id}" value="${esc(catLabel(id))}" aria-label="Nama kantong"><input type="number" min="0" data-b="${id}" value="${b}" aria-label="Alokasi ${esc(catLabel(id))} dalam rupiah"></h3>
     <div>${save_?'Ditabung':'Terpakai'} <strong>${rp(u)}</strong>, ${left<0?(save_?'lebih dari target ':'kelewat ')+rp(Math.abs(left)):'tersisa '+rp(left)}</div>
-    <div class="bar ${left<0&&!save_?'over':''}"><i style="width:${Math.min(pct,100)}%"></i></div><small>${pct}% ${save_?'tercapai':'terpakai'}</small></div>`}).join('');
+    <div class="bar ${left<0&&!save_?'over':''}"><i style="width:${Math.min(pct,100)}%"></i></div><small>${pct}% ${save_?'tercapai':'terpakai'}</small>${['nabung','food'].includes(id)?'':` <button type="button" data-khapus="${id}">Hapus kantong</button>`}</div>`}).join('')+'<p><button type="button" class="main" data-ktambah="1">+ Tambah kantong</button></p>';
 
   const opts = (el,list)=>{const v=el.value; el.innerHTML=list.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join(''); if(list.some(x=>x[0]===v)) el.value=v};
   opts($('wallet'), S.wallets.map(w=>[w,w]));
@@ -697,7 +705,7 @@ function cycle(){
   cal+=`<span class="${c}">${i}</span>`}
  return fase(n,on)+`<div class="box"><div class="ring" style="background:conic-gradient(#d98f9c ${h?Math.min(n,28)/28*100:0}%,#d6e6f5 0)"><div>${h?'Hari ke-'+n:'Belum ada'}<small>${on?'Haid':'Siklus'}</small></div></div>${h?`<p>Siklus berikutnya sekitar <b>${plus(h.date,28)}</b> (perkiraan 28 hari).</p>`:''}</div>
  <div class="box"><h2>Kalender ${pick.slice(0,7)}</h2><input type="date" data-pick value="${pick}"><div class="cal">${['S','S','R','K','J','S','M'].map(x=>`<b>${x}</b>`).join('')}${cal}</div><small>Merah muda tua: tercatat. Pucat: perkiraan.</small><p><button class="main" data-start="1">Mulai haid di tanggal terpilih</button></p></div>
- ${h&&!h.end?`<div class="box"><h2>⭐ Haid sudah selesai?</h2><div class="chips"><label><input type="checkbox">Sudah mandi wajib</label><label><input type="checkbox">Siap sholat lagi</label></div><label>Qadha puasa bertambah (hari)<input type="number" id="qd" min="0" value="0"></label><label>Tanggal selesai<input type="date" id="endd" value="${today()}"></label><p><button class="main" data-end="1">Ya, sudah</button></p></div>`:''}`}
+ ${h&&!h.end?`<div class="box"><h2>⭐ Haid sudah selesai?</h2><div class="chips"><label><input type="checkbox">Sudah mandi wajib</label><label><input type="checkbox">Siap sholat lagi</label></div><p><b>Adakah sholat yang harus di-qadha?</b></p><div class="chips"><label><input type="radio" name="qs" value="Ya" onchange="document.getElementById('qsp').hidden=false">Ya</label><label><input type="radio" name="qs" value="Tidak" checked onchange="document.getElementById('qsp').hidden=true">Tidak</label></div><div id="qsp" class="chips" style="flex-wrap:wrap" hidden>${['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(x=>`<label><input type="checkbox" class="qsc" value="${x}">${x}</label>`).join('')}</div><label>Tanggal selesai<input type="date" id="endd" value="${today()}"></label><p><button class="main" data-end="1">Ya, sudah</button></p></div>`:''}${L('qadha').length?`<div class="box"><h2>Qadha sholat</h2>${L('qadha').map(r=>`<div class="tx"><label style="display:flex;gap:6px"><input type="checkbox" data-qdone="${r.id}" ${r.status==='Sudah'?'checked':''}> ${esc(r.sholat)} (${r.date})</label><button data-del="qadha:${r.id}">Hapus</button></div>`).join('')}<small>Centang kalau sudah di-qadha.</small></div>`:''}`}
 const muka=m=>[[/senang|bahagia|ceria/i,'😄'],[/sedih/i,'😢'],[/tenang/i,'😌'],[/sensitif/i,'🥺'],[/kesal|marah/i,'😤'],[/lelah|capek/i,'😴']].find(x=>x[0].test(m||''))?.[1]||'^‿^';
 function fase(n,on){
  if(n<1||n>35)return '';
@@ -982,8 +990,9 @@ lj.onclick=e=>{const d=e.target.dataset;
  if(d.newdz){const n=prompt('Nama dzikir:')?.trim();if(n){dz().push({n,t:prompt('Bacaannya:')||''});save()}}
  if(d.del&&confirm('Hapus catatan ini?')){const [k,id]=d.del.split(':');S.log[k]=L(k).filter(x=>x.id!==id);save()}
  if(d.start){if(!L('haid').some(x=>x.date===pick))L('haid').push({id:Date.now().toString(36),date:pick,end:''});save()}
- if(d.end){const h=last(),n=+$('qd').value,end=$('endd').value;if(end<h.date)return alert('Tanggal selesai sebelum tanggal mulai.');h.end=end;
-  for(let i=0;i<n;i++)L('hutang').push({id:Date.now().toString(36)+i,date:end,tahun:'2027',ke:L('hutang').length+1,bayar:'Belum'});save()}
+ if(d.end){const h=last(),end=$('endd').value;if(end<h.date)return alert('Tanggal selesai sebelum tanggal mulai.');const ya=document.querySelector('[name=qs]:checked')?.value==='Ya',pil=[...document.querySelectorAll('.qsc:checked')].map(x=>x.value);if(ya&&!pil.length)return alert('Pilih sholat yang harus di-qadha.');h.end=end;
+  if(ya)pil.forEach((s,i)=>L('qadha').push({id:Date.now().toString(36)+i,date:end,sholat:s,status:'Belum'}));
+  save()}
  if(d.xl)excel(d.xl.split(','))};
 async function excel(keys){
  if(!window.ExcelJS)try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}catch(e){return alert('Cek internet lalu coba lagi.')}
@@ -1069,6 +1078,7 @@ nav:not(#mn) button.on,.chips button.on,[data-tab].on,[data-sub].on,[data-kt].on
 #bawah button span{display:block;font-size:22px}
 #bawah button.on{background:#eaf2fb;color:#2f5d8a}
 #atTombol{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media(min-width:900px){#bawah{display:none}#app{padding-bottom:24px}}
 </style>
 <script>
 (()=>{const b=document.createElement('div');b.id='bawah';
@@ -1077,5 +1087,6 @@ document.getElementById('app').append(b);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t)return;b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.go===t.dataset.go));if(t.closest('#bawah'))window.scrollTo(0,0)});
 b.firstChild.classList.add('on')})();
 </script>
+<style>#app .chips:not(#qsp),#app nav:not(#mn){display:flex;flex-wrap:nowrap!important;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}#app .chips:not(#qsp)>*,#app nav:not(#mn)>button{flex:0 0 auto!important;min-width:max-content;white-space:nowrap}#app nav[hidden]{display:none!important}</style>
 </body>
 </html>
