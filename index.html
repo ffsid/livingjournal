@@ -236,7 +236,7 @@ const BATAS=1048576;
 const ukuran=()=>Math.round(new TextEncoder().encode(JSON.stringify(S)).length*(K?1.34:1.1));
 function pilahArsip(data,cut){
  const lama={},baru=JSON.parse(JSON.stringify(data)),akhirHaid=[...(data.log?.haid||[])].sort((a,b)=>b.date.localeCompare(a.date))[0]?.id;
- const tahan=(k,r)=>!(r.date<cut)||k==='road'||k==='goal'||(k==='hutang'&&r.bayar!=='Sudah')||(k==='tugas'&&r.status!=='Selesai')||(k==='karier'&&(!r.hasil||r.hasil==='-'))||(k==='haid'&&r.id===akhirHaid);
+ const tahan=(k,r)=>!((r.sampai||r.date)<cut)||k==='road'||k==='goal'||(k==='hutang'&&r.bayar!=='Sudah')||(k==='tugas'&&r.status!=='Selesai')||(k==='karier'&&(!r.hasil||r.hasil==='-'))||(k==='haid'&&r.id===akhirHaid);
  for(const [k,a] of Object.entries(data.log||{})){baru.log[k]=a.filter(r=>tahan(k,r));const x=a.filter(r=>!tahan(k,r));if(x.length)lama[k]=x}
  const tx=(data.tx||[]).filter(t=>t.date<cut);if(tx.length){lama.keuangan=tx;baru.tx=data.tx.filter(t=>!(t.date<cut))}
  return {lama,baru,n:Object.values(lama).reduce((a,x)=>a+x.length,0)}}
@@ -363,11 +363,28 @@ function enter(email){
 const sum = a => a.reduce((t,x)=>t+x.amount,0);
 const BASE=CATS.slice();
 function sinkronKantong(){const h=S.hapusKantong||[];CATS.length=0;CATS.push(...[...BASE,...(S.kantong||[])].filter(c=>!h.includes(c[0])))}
+const angka=v=>Math.max(0,Math.round(+String(v).replace(/\D/g,''))||0);
+function bacaKantong(){
+ document.querySelectorAll('#pockets [data-n]').forEach(i=>S.names[i.dataset.n]=i.value.trim());
+ document.querySelectorAll('#pockets [data-b]').forEach(i=>S.budget[i.dataset.b]=angka(i.value))}
 document.addEventListener('click',e=>{const t=e.target;
- if(t.dataset.ktambah){const n=prompt('Nama kantong baru:')?.trim();if(!n)return;const id='k'+Date.now().toString(36),w=['#a9c1d6','#f1dfb6','#c3d9cf','#f2c9b5','#cfcbe6','#efc7d3'];
-  (S.kantong||=[]).push([id,n.slice(0,40),0,w[S.kantong.length%w.length]]);S.budget[id]=0;save();render()}
+ if(t.dataset.ksimpan){bacaKantong();save();$('kInfo').textContent='Kantong tersimpan ✓'}
+ if(t.dataset.ktambah){bacaKantong();const n=prompt('Nama kantong baru:')?.trim();if(!n)return;const isi=prompt('Nominal untuk kantong ini (Rp):','0');if(isi===null)return;
+  const id='k'+Date.now().toString(36),w=['#a9c1d6','#f1dfb6','#c3d9cf','#f2c9b5','#cfcbe6','#efc7d3'];
+  (S.kantong||=[]).push([id,n.slice(0,40),0,w[S.kantong.length%w.length]]);S.budget[id]=angka(isi);save()}
  if(t.dataset.khapus){const id=t.dataset.khapus;if(!confirm(`Hapus kantong "${catLabel(id)}"? Riwayat transaksinya tetap tersimpan.`))return;
-  (S.hapusKantong||=[]).push(id);S.budget[id]=0;save();render()}});
+  bacaKantong();(S.hapusKantong||=[]).push(id);S.budget[id]=0;save()}});
+// Kelebihan tiap kantong ditambal dari saldo yang belum dialokasikan, urut tanggal transaksi.
+// Dihitung ulang dari transaksi, jadi ikut benar kalau transaksi diubah atau dihapus.
+function tambalan(){
+ const dalam=S.tx.filter(t=>t.date>=S.start&&t.date<=S.end);
+ let pool=Math.max(0,S.salary+sum(dalam.filter(t=>t.type==='in'))-Object.values(S.budget).reduce((a,b)=>a+b,0));
+ const pakai={},cover={},log=[];
+ dalam.filter(t=>t.type!=='in'&&t.cat!=='nabung').sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id))).forEach(t=>{
+  const batas=S.budget[t.cat]||0,dulu=Math.max(0,(pakai[t.cat]||0)-batas);pakai[t.cat]=(pakai[t.cat]||0)+t.amount;
+  const butuh=Math.max(0,pakai[t.cat]-batas)-dulu;if(butuh<=0)return;
+  const ambil=Math.min(butuh,pool);pool-=ambil;cover[t.cat]=(cover[t.cat]||0)+ambil;log.push({t,ambil,kurang:butuh-ambil,sisa:pool})});
+ return {cover,log,total:Object.values(cover).reduce((a,b)=>a+b,0)}}
 const catOf = id => CATS.find(c=>c[0]===id)||[...BASE,...(S.kantong||[])].find(c=>c[0]===id)||[id,'Kantong lama',0,'#c9ced6'];
 const catLabel = id => S.names[id] || catOf(id)[1];
 
@@ -389,7 +406,8 @@ function render(){
   sinkronKantong();
   const saved = used('nabung'), spent = sum(period)-saved;
   const free = S.salary + income - Object.values(S.budget).reduce((a,b)=>a+b,0);
-  $('summary').innerHTML = [['Gaji',S.salary,income?'Pemasukan tambahan '+rp(income):''],['Sudah terpakai',spent,'Tabungan '+rp(saved)+' dihitung terpisah'],['Sisa uang makan',S.budget.food-used('food')],['Belum dialokasikan',free,free<0?'Alokasi melebihi gaji, atur lagi yuk':'']]
+  const T = tambalan(), tambal = id => T.cover[id]||0;
+  $('summary').innerHTML = [['Gaji',S.salary,income?'Pemasukan tambahan '+rp(income):''],['Sudah terpakai',spent,'Tabungan '+rp(saved)+' dihitung terpisah'],['Sisa uang makan',S.budget.food+tambal('food')-used('food')],['Belum dialokasikan',free<0?free:free-T.total,free<0?'Alokasi melebihi gaji, atur lagi yuk':T.total?'Sudah dipakai menambal '+rp(T.total):'']]
     .map(([l,v,h])=>`<div class="stat">${l}<b>${rp(v)}</b><small>${h||''}</small></div>`).join('');
 
   const DAY = 864e5, len = Math.round((Date.parse(S.end)-Date.parse(S.start))/DAY)+1;
@@ -406,9 +424,10 @@ function render(){
     const time = day/len, warn = [];
     CATS.forEach(([id,name])=>{
       if(id==='nabung') return;
-      const b=S.budget[id], u=used(id), left=b-u;
+      const b=S.budget[id], u=used(id), left=b+tambal(id)-u;
       const daily = ['transport','food','skin','fun'].includes(id); // pos tagihan sekali bayar tidak dihitung per hari
-      if(left<0) warn.push(`<li><strong>${esc(catLabel(id))}</strong> sudah kelewat ${rp(-left)}. Rem dulu ya!</li>`);
+      if(left>=0&&tambal(id)) warn.push(`<li><strong>${esc(catLabel(id))}</strong> lewat batas, sudah ditambal ${rp(tambal(id))}.</li>`);
+      else if(left<0) warn.push(`<li><strong>${esc(catLabel(id))}</strong> sudah kelewat ${rp(-left)}. Rem dulu ya!</li>`);
       else if(daily && b && u/b > time+0.1) warn.push(`<li><strong>${esc(catLabel(id))}</strong> sudah ${pctOf(u,b)}% padahal periode baru jalan ${pctOf(day,len)}%. Maksimal sekitar ${rp(Math.floor(left/(len-day+1)))} per hari ya.</li>`);
     });
     body = warn.length ? `<p>Yang perlu lebih hemat:</p><ul>${warn.join('')}</ul>` : '<p>Aman, belum ada kantong yang boros. Pertahankan ya!</p>';
@@ -416,10 +435,13 @@ function render(){
   $('week').innerHTML = `<h2>${title}</h2><p>Uang masuk yang sudah dibagi ke kantong: <strong>${pctOf(totalB,S.salary+income)}%</strong>. Total isi kantong yang sudah terealisasi: <strong>${pctOf(sum(period),totalB)}%</strong>.</p><div class="bar" style="background:var(--soft)"><i style="width:${Math.min(100,pctOf(sum(period),totalB))}%"></i></div>${body}`;
 
   $('pockets').innerHTML = CATS.map(([id,name,,color])=>{
-    const b=S.budget[id], u=used(id), pct=b?Math.round(u/b*100):0, save_=id==='nabung', left=b-u;
+    const b=S.budget[id], u=used(id), pct=b?Math.round(u/b*100):0, save_=id==='nabung', left=b+tambal(id)-u;
     return `<div class="pocket" style="background:${color}"><h3><input class="nm" maxlength="40" data-n="${id}" value="${esc(catLabel(id))}" aria-label="Nama kantong"><input type="number" min="0" data-b="${id}" value="${b}" aria-label="Alokasi ${esc(catLabel(id))} dalam rupiah"></h3>
     <div>${save_?'Ditabung':'Terpakai'} <strong>${rp(u)}</strong>, ${left<0?(save_?'lebih dari target ':'kelewat ')+rp(Math.abs(left)):'tersisa '+rp(left)}</div>
-    <div class="bar ${left<0&&!save_?'over':''}"><i style="width:${Math.min(pct,100)}%"></i></div><small>${pct}% ${save_?'tercapai':'terpakai'}</small>${['nabung','food'].includes(id)?'':` <button type="button" data-khapus="${id}">Hapus kantong</button>`}</div>`}).join('')+'<p><button type="button" class="main" data-ktambah="1">+ Tambah kantong</button></p>';
+    ${tambal(id)?`<div>🩹 Ditambal <strong>${rp(tambal(id))}</strong> dari saldo belum dialokasikan</div>`:''}
+    <div class="bar ${left<0&&!save_?'over':''}"><i style="width:${Math.min(pct,100)}%"></i></div><small>${pct}% ${save_?'tercapai':'terpakai'}</small>${id==='nabung'?'':` <button type="button" data-khapus="${id}">Hapus kantong</button>`}</div>`}).join('')
+    +'<p><button type="button" class="main" data-ksimpan="1">💾 Simpan kantong</button> <button type="button" data-ktambah="1">+ Tambah kantong</button></p><p id="kInfo" role="status"></p>'
+    +`<div class="box"><h3>🩹 Riwayat tambalan</h3>${T.log.slice().reverse().map(x=>`<div class="tx"><span><b>${x.t.date}</b> ${esc(catLabel(x.t.cat))}${x.t.note?' · '+esc(x.t.note):''}<br>${x.ambil?'Ditambal '+rp(x.ambil)+', saldo cadangan sisa '+rp(x.sisa):''}${x.kurang?(x.ambil?'. ':'')+'Belum tertutup '+rp(x.kurang)+' (saldo cadangan habis)':''}</span></div>`).join('')||'<p>Belum ada kantong yang perlu ditambal.</p>'}</div>`;
 
   const opts = (el,list)=>{const v=el.value; el.innerHTML=list.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join(''); if(list.some(x=>x[0]===v)) el.value=v};
   opts($('wallet'), S.wallets.map(w=>[w,w]));
@@ -514,12 +536,7 @@ $('profForm').onsubmit = e => {
   if(S.start>S.end){S.end=S.start; $('end').value=S.end}
   $('from').value=S.start; $('to').value=S.end; save();
 });
-$('pockets').onchange = e => {
-  const {b,n} = e.target.dataset;
-  if(n) S.names[n]=e.target.value.trim(); // dikosongkan = kembali ke nama awal
-  else S.budget[b]=Math.max(0,Number(e.target.value));
-  save();
-};
+$('pockets').oninput = () => $('kInfo').textContent='Ada perubahan. Tekan "Simpan kantong" di bawah ya.';
 $('form').onsubmit = e => {
   e.preventDefault();
   const t = {id:editId||Date.now().toString(36),date:$('date').value,type:$('type').value,wallet:$('wallet').value,cat:$('type').value==='in'?'':$('cat').value,note:$('note').value.trim(),amount:Number($('amount').value)};
@@ -659,8 +676,8 @@ let page='Beranda',view='Bulanan',pick=today(),started=false;
 const mn=document.createElement('div'),lj=document.createElement('section');mn.id='mn';
 const main=document.querySelector('#app main');main.prepend(mn);main.append(lj);
 const L=k=>((S.log||={})[k]||=[]);
-const OPT={serah:['Atasan','WA'],posisi:['HR','Guru'],tahap:['Belum apply','Kirim CV','Lolos administrasi','Psikotes','Interview','Offering Letter','Onboarding'],sumber:['Linkedin','Jobstreet','Glints','Threads','Instagram','PPM Nusantara'],kerja:['Membuat laporan','Membuat PPT'],matkul:['Psikologi Sosial'],tipe:['Harian','Mingguan','Bulanan','Peta Tahun'],jenis:['Running','Jogging','Walking','Cycling','Hiking','Badminton','Strength Training','Other'],ringan:['Beberes kamar','Masak','Nyuci'],puasa:['Puasa Nabi Daud','Senin-Kamis','Puasa Syawal','Puasa Arafah'],sunnah:['Duha','Tahajud','Hajat','Taubat','Qabliyah',"Ba'diyah",'Istikharah'],baik:['Menolong orang','Berbakti ke orang tua'],mood:['Senang','Tenang','Sensitif','Sedih','Kesal','Lelah'],aliran:['-','Ringan','Sedang','Deras']};
-const opt=k=>[...OPT[k],...((S.opt||={})[k]||[])];
+const OPT={serah:['Atasan','WA'],posisi:['HR','Guru'],tahap:['Belum apply','Kirim CV','Lolos administrasi','Psikotes','Interview','Offering Letter','Onboarding'],sumber:['Linkedin','Jobstreet','Glints','Threads','Instagram'],kerja:['Membuat laporan','Membuat PPT'],matkul:['Psikologi Sosial'],tipe:['Harian','Mingguan','Bulanan','Peta Tahun'],jenis:['Running','Jogging','Walking','Cycling','Hiking','Badminton','Strength Training','Other'],ringan:['Beberes kamar','Masak','Nyuci'],puasa:['Puasa Nabi Daud','Senin-Kamis','Puasa Syawal','Puasa Arafah'],sunnah:['Duha','Tahajud','Hajat','Taubat','Qabliyah',"Ba'diyah",'Istikharah'],baik:['Menolong orang','Berbakti ke orang tua'],mood:['Senang','Tenang','Sensitif','Sedih','Kesal','Lelah'],aliran:['-','Ringan','Sedang','Deras']};
+const opt=k=>{const h=(S.optHapus||{})[k]||[],a=[...OPT[k],...((S.opt||={})[k]||[])].filter(x=>!h.includes(x));return k==='sumber'?[...new Set(['-',...a])]:a};
 const dz=()=>S.dz||=[{n:'Istighfar',t:'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ'},{n:'Doa Nabi Yunus',t:'لَآ اِلٰهَ اِلَّآ اَنْتَ سُبْحٰنَكَ اِنِّيْ كُنْتُ مِنَ الظّٰلِمِيْنَ'},{n:'Doa Nabi Musa',t:'رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ'}];
 const solat=['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
 // [kunci, label, jenis, opsi, bisaTambah]
@@ -669,7 +686,7 @@ const ibadah=r=>[...solat.map(s=>[s,s,'sel',['-','Sendiri','Berjamaah','Masjid/M
 ...(r?[]:[['isPuasa','Puasa sunnah hari ini?','sel',['Tidak','Ya']],['puasa','Jenis puasa','sel','puasa',1]]),
 ['isSunnah','Sholat sunnah hari ini?','sel',['Tidak','Ya']],['sunnah','Jenis sholat sunnah','multi','sunnah',1],['sedekah','Sedekah (Rp)','number'],['baik','Amal baik lainnya','multi','baik',1],...dz().map((d,i)=>['dz'+i,d.n+' (kali)','number'])];
 const F={
-jadwal:()=>[['time','Jam','time'],['judul','Nama acara/kegiatan'],['tempat','Tempat']],
+jadwal:()=>[['sampai','Sampai tanggal','date'],['time','Jam','time'],['judul','Nama acara/kegiatan'],['tempat','Tempat']],
 road:()=>[['tahun','Tahun','number'],['kuartal','Kuartal','sel',['Q1','Q2','Q3','Q4']],['target','Target/impian']],
 tugas:()=>[['judul','Nama tugas'],['jtugas','Jenis tugas','sel',['Pekerjaan','Kuliah']],['kerja','Jenis pekerjaan','sel','kerja',1],['matkul','Mata kuliah','sel','matkul',1],['deadline','Deadline','date'],['serah','Diserahkan/disubmit ke','sel','serah',1],['status','Status','sel',['Belum','Selesai']]],
 olahraga:()=>[['jenis','Jenis olahraga','sel','jenis',1],['nama','Nama aktivitas'],['km','Jarak (km)','number'],['menit','Durasi (menit)','number'],['pace','Pace (menit/km)'],['intensitas','Intensitas','sel',['Light','Moderate','Vigorous']],['kalori','Kalori (opsional)','number'],['mdpl','Ketinggian (mdpl)','number'],['langkah','Total langkah','number'],['cat','Catatan']],
@@ -689,7 +706,8 @@ const val=v=>Array.isArray(v)?v.join(', '):v||'';
 function form(k,title){
  const old=k==='karier'&&ed?L(k).find(r=>r.id===ed)||{}:daily.includes(k)?L(k).find(r=>r.date===pick)||{}:{};
  return `<form class="box" data-k="${k}"><h2>${title}</h2><div class="grid"><label>Tanggal<input type="date" name="date" value="${old.date||pick}" required></label>${F[k]().map(([n,l,t,o,add])=>{
- const list=typeof o==='string'?opt(o):o,plus=add?`<button type="button" data-add="${o}">+ Tambah</button>`:'';
+ let list=typeof o==='string'?opt(o):o;if(o==='sumber'&&old[n]&&!list.includes(old[n]))list=[...list,old[n]];
+ const plus=add?`<button type="button" data-add="${o}">+ Tambah</button>${o==='sumber'?' <button type="button" data-kurang="sumber">− Hapus pilihan</button>':''}`:'';
  if(t==='sel')return `<label data-f="${n}">${l}<select name="${n}">${list.map(x=>`<option ${old[n]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>${plus}</label>`;
  if(t==='multi')return `<div data-f="${n}">${l}<div class="chips">${list.map(x=>`<label><input type="checkbox" name="${n}" value="${esc(x)}" ${(old[n]||[]).includes(x)?'checked':''}>${esc(x)}</label>`).join('')}${plus}</div></div>`;
  return `<label data-f="${n}">${l}<input name="${n}" type="${t||'text'}" step="any" value="${esc(old[n]||'')}"></label>`}).join('')}</div><p><button class="main">Simpan</button></p></form>`}
@@ -720,32 +738,47 @@ const dukung=()=>`<div class="box" lang="en" style="text-align:center"><h2>Enjoy
 window.bukaDukung=()=>{let d=document.getElementById('dkg');if(!d){d=document.createElement('dialog');d.id='dkg';d.style.cssText='border:0;background:transparent;padding:0;width:min(92vw,420px);max-height:88vh';d.innerHTML=dukung()+'<p style="text-align:center"><button type="button" onclick="this.closest(\'dialog\').close()">Close</button></p>';document.body.append(d)}d.showModal()};
 function home(){
  const flex=['food','transport','fun','skin'],tx=S.tx.filter(t=>t.date>=S.start&&t.date<=S.end&&t.type!=='in');
- const sisa=flex.reduce((a,c)=>a+S.budget[c],0)-sum(tx.filter(t=>flex.includes(t.cat)));
+ const T=tambalan(),sisa=flex.reduce((a,c)=>a+S.budget[c]+(T.cover[c]||0),0)-sum(tx.filter(t=>flex.includes(t.cat)));
  const hari=Math.max(1,Math.round((Date.parse(S.end)-Date.parse(today()))/864e5)+1);
- const am=L('amal').find(r=>r.date===today())||{},ag=L('jadwal').filter(r=>r.date===today()),md=L('mood').find(r=>r.date===today());
+ const am=L('amal').find(r=>r.date===today())||{},ag=L('jadwal').filter(r=>ada(r,today())),md=L('mood').find(r=>r.date===today());
  const rm=Math.ceil((Date.parse('2027-02-08')-Date.parse(today()))/864e5),debt=L('hutang').filter(r=>r.bayar!=='Sudah').length;
  const c=[['Keuangan','Sisa aman',rp(Math.floor(sisa/hari)),'#f2c6cb'],['Schedule','Agenda',ag.length?ag[0].judul:'Kosong','#f8db8b'],['Amal Bloom','Sholat',solat.filter(s=>am[s]&&am[s]!=='-').length+' dari 5','#c2ddcb'],['Ramadan',rm>0?'± '+rm+' hari':'Ramadan','Hutang: '+debt,'#fff'],['HerCycle','HerCycle','Ketuk lihat','#bed5ea'],['HerCycle','Mood',md?md.mood:'Isi yuk','#e3ddf2']];
  const keluar=sum(S.tx.filter(t=>t.date===today()&&t.type!=='in'));
  const q=[...L('amal'),...L('ramadan')].filter(r=>r.surat).sort((a,b)=>b.date.localeCompare(a.date))[0];
  const tgl=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>🌍 My Universe</h2><button type="button" aria-label="Support Living Journal" onclick="bukaDukung()" style="width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;flex:none">🤍</button></div><p><b>${tgl}</b></p><div class="box">${ingatK()}${infoHari()}<p>Pengeluaran hari ini: <b>${rp(keluar)}</b></p><p>Terakhir baca Quran: <b>${q?esc(q.surat)+' ayat '+esc(q.ayat||'-'):'belum ada'}</b></p></div><div class="orb"><div class="sun">${muka(md?.mood)}</div><div class="spin">${c.map(([go,a,b,col],i)=>`<button data-go="${go}" style="background:${col};left:${50+36*Math.cos(i*Math.PI/3)}%;top:${50+36*Math.sin(i*Math.PI/3)}%"><b>${a}</b><br>${esc(b)}</button>`).join('')}</div></div>`}
-let tab='Harian',rTh=2027;
+let tab='Harian',rTh=2027,jEd='';
+const WA=[['#e53935','Merah'],['#ff7043','Koral'],['#fb8c00','Oranye'],['#fbc02d','Kuning'],['#c0ca33','Lime'],['#7cb342','Hijau muda'],['#2e7d32','Hijau tua'],['#00897b','Tosca'],['#00acc1','Cyan'],['#4fc3f7','Biru muda'],['#1e88e5','Biru'],['#283593','Navy'],['#5e35b1','Ungu'],['#ab47bc','Anggrek'],['#b39ddb','Lavender'],['#ec407a','Pink'],['#f8bbd0','Pink muda'],['#8d6e63','Cokelat'],['#78909c','Abu'],['#212121','Hitam']];
+const warnaJ=r=>/^#[0-9a-f]{6}$/i.test(r.warna||'')?r.warna:'#7d9bb5';
+const akhir=r=>r.sampai||r.date,ada=(r,d)=>d>=r.date&&d<=akhir(r);
+function formJadwal(){
+ const o=L('jadwal').find(r=>r.id===jEd)||{},w=o.warna||'#1e88e5',lain=!WA.some(x=>x[0]===w),rentang=!!o.sampai;
+ return `<form class="box" data-k="jadwal"><h2>${o.id?'Ubah agenda':'Tambah agenda'}</h2>${o.id?`<input type="hidden" name="lama" value="${o.id}">`:''}<div class="grid">
+ <label>Lama acara<select name="mode"><option ${rentang?'':'selected'}>Satu tanggal</option><option ${rentang?'selected':''}>Rentang tanggal</option></select></label>
+ <label>Tanggal mulai<input type="date" name="date" value="${o.date||pick}" required></label>
+ <label data-f="sampai">Sampai tanggal<input type="date" name="sampai" value="${o.sampai||''}"></label>
+ <label>Jam (opsional)<input type="time" name="time" value="${esc(o.time||'')}"></label>
+ <label>Nama acara/kegiatan<input name="judul" value="${esc(o.judul||'')}" placeholder="mis. Timeline CPNS" required></label>
+ <label>Tempat<input name="tempat" value="${esc(o.tempat||'')}"></label></div>
+ <p><b>Warna penanda</b></p><div class="warna">${WA.map(([h,n])=>`<label title="${n}"><input type="radio" name="warna" value="${h}" aria-label="${n}" ${h===w?'checked':''}><i style="background:${h}"></i></label>`).join('')}</div>
+ <p class="row" style="justify-content:flex-start"><label><input type="radio" name="warna" value="lain" ${lain?'checked':''}> Warna sendiri</label> <input type="color" name="lain" value="${lain?w:'#1e88e5'}" aria-label="Pilih warna sendiri" oninput="this.form.querySelector('[value=lain]').checked=true"></p>
+ <p><button type="button" data-map="1">🔍 Cari tempat di Google Maps</button></p><p><button class="main">Simpan</button>${o.id?' <button type="button" data-jbatal="1">Batal ubah</button>':''}</p></form>`}
 const peta=t=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t)}`;
 function schedule(){
  const all=[...L('jadwal')].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- const acara=r=>`<div class="tx"><span><b>${r.date} ${esc(r.time||'')}</b> ${esc(r.judul||'')}${r.tempat?`<br><a href="${peta(r.tempat)}" target="_blank" rel="noopener">📍 ${esc(r.tempat)}</a>`:''}</span><button data-del="jadwal:${r.id}">Hapus</button></div>`;
+ const acara=r=>`<div class="tx"><span style="border-left:10px solid ${warnaJ(r)};padding-left:8px"><b>${r.date}${r.sampai?' s.d. '+r.sampai:''} ${esc(r.time||'')}</b> ${esc(r.judul||'')}${r.tempat?`<br><a href="${peta(r.tempat)}" target="_blank" rel="noopener">📍 ${esc(r.tempat)}</a>`:''}</span><span><button data-jubah="${r.id}">Ubah</button> <button data-del="jadwal:${r.id}">Hapus</button></span></div>`;
  const daftar=a=>a.map(acara).join('')||'<p>Belum ada agenda.</p>';
- const tambah=()=>form('jadwal','Tambah agenda').replace('<p><button class="main">','<p><button type="button" data-map="1">🔍 Cari tempat di Google Maps</button></p><p><button class="main">');
+ const tambah=formJadwal;
  const menu=`<div class="chips">${['Harian','Mingguan','Bulanan','Roadmap','Tugas'].map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('')}</div>`;
  const tgl=`<input type="date" data-pick value="${pick}">`,xl=unduh('jadwal,tugas,road');
- if(tab==='Harian')return menu+tambah()+`<div class="box"><h2>Agenda harian</h2>${tgl}${daftar(all.filter(r=>r.date===pick))}</div>`+xl;
+ if(tab==='Harian')return menu+tambah()+`<div class="box"><h2>Agenda harian</h2>${tgl}${daftar(all.filter(r=>ada(r,pick)))}</div>`+xl;
  if(tab==='Mingguan'){const d=new Date(pick),a=plus(pick,-((d.getUTCDay()+6)%7)),b=plus(a,6);
-  return menu+`<div class="box"><h2>Agenda mingguan</h2>${tgl}<p>${a} s.d. ${b}</p>${daftar(all.filter(r=>r.date>=a&&r.date<=b))}</div>`+tambah()+xl}
+  return menu+`<div class="box"><h2>Agenda mingguan</h2>${tgl}<p>${a} s.d. ${b}</p>${daftar(all.filter(r=>r.date<=b&&akhir(r)>=a))}</div>`+tambah()+xl}
  if(tab==='Bulanan'){const bl=pick.slice(0,7),[y,m]=bl.split('-').map(Number);
   let cal='<span></span>'.repeat((new Date(y,m-1,1).getDay()+6)%7);
-  for(let i=1;i<=new Date(y,m,0).getDate();i++){const d=bl+'-'+String(i).padStart(2,'0'),n=all.filter(r=>r.date===d).length;
-   cal+=`<button data-day="${d}" class="${d===pick?'on':''}">${i}${n?'<br>●':''}</button>`}
-  return menu+`<div class="tumpuk"><div class="box"><h2>${new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</h2>${tgl}<div class="kal">${['S','S','R','K','J','S','M'].map(x=>`<b>${x}</b>`).join('')}${cal}</div></div></div><div class="box"><h2>Tanggal ${pick}</h2>${daftar(all.filter(r=>r.date===pick))}</div>`+tambah()+xl}
+  for(let i=1;i<=new Date(y,m,0).getDate();i++){const d=bl+'-'+String(i).padStart(2,'0'),e=all.filter(r=>ada(r,d));
+   cal+=`<button data-day="${d}" class="${d===pick?'on':''}" title="${esc(e.map(r=>r.judul||'').join(', '))}">${i}<span class="garis">${e.slice(0,4).map(r=>`<i style="background:${warnaJ(r)}"></i>`).join('')}${e.length>4?'<small>+'+(e.length-4)+'</small>':''}</span></button>`}
+  return menu+`<div class="tumpuk"><div class="box"><h2>${new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</h2>${tgl}<div class="kal">${['S','S','R','K','J','S','M'].map(x=>`<b>${x}</b>`).join('')}${cal}</div></div></div><div class="box"><h2>Tanggal ${pick}</h2>${daftar(all.filter(r=>ada(r,pick)))}</div><div class="box"><h2>Acara bulan ini</h2>${daftar(all.filter(r=>r.date<=bl+'-31'&&akhir(r)>=bl+'-01'))}</div>`+tambah()+xl}
  if(tab==='Roadmap'){const rd=L('road').filter(r=>+r.tahun===rTh),q=['Q1','Q2','Q3','Q4'];
   return menu+`<div class="box"><h2>Roda Tahun</h2><label>Tahun<input type="number" data-th value="${rTh}"></label><div class="roda"><div class="putar">${q.map((x,i)=>`<i style="transform:rotate(${i*90+45}deg) translateY(-95px)">${x}</i>`).join('')}</div><div class="poros">${rTh}</div></div>${q.map(x=>`<div class="box"><b>${x}</b>${rd.filter(r=>r.kuartal===x).map(r=>`<div class="tx"><span>${esc(r.target||'')}</span><button data-del="road:${r.id}">Hapus</button></div>`).join('')||'<p>Belum ada target.</p>'}</div>`).join('')}</div>`+form('road','Tambah target').replace('name="tahun" type="number" step="any" value=""',`name="tahun" type="number" value="${rTh}" required`)+xl}
  if(tab==='Tugas'){const t=[...L('tugas')].sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9'));
@@ -754,6 +787,8 @@ function schedule(){
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tab){tab=d.tab;draw()}
  if(d.day){pick=d.day;draw()}
+ if(d.jubah){jEd=d.jubah;draw();lj.querySelector('form[data-k=jadwal]')?.scrollIntoView()}
+ if(d.jbatal){jEd='';draw()}
  if(d.map){const q=b.form.elements.tempat.value.trim();if(q)window.open(peta(q),'_blank');else alert('Tulis nama tempatnya dulu.')}});
 document.addEventListener('change',e=>{const id=e.target.dataset.done;if(id){L('tugas').find(x=>x.id===id).status=e.target.checked?'Selesai':'Belum';save();draw()}if('th' in e.target.dataset){rTh=+e.target.value||rTh;draw()}});
 let kt='Beranda',ed='',fl={};
@@ -815,7 +850,7 @@ function wellness(){
    return `<div class="box"><label><input type="checkbox" data-cek="${i}" ${c?.status==='Selesai'?'checked':''}> <b>${esc(h.n)}</b> (${esc(h.kat)}, ${esc(h.target)})</label><input data-note="${i}" placeholder="Catatan" value="${esc(c?.cat||'')}"><small>Streak ${s.now}, terpanjang ${s.best}, berhasil ${s.ok}, terlewat ${lewat}</small><div class="titik">${Array.from({length:28},(_,k)=>`<i class="${s.set.has(plus(t,k-27))?'on':''}" title="${plus(t,k-27)}"></i>`).join('')}</div><button data-hhapus="${i}">Hapus habit</button></div>`}).join('')}`)+kotak('Tambah habit',`<input id="hn" placeholder="Nama habit"><select id="hk">${['Physical Health','Nutrition','Daily Wellness','Self-Care'].map(x=>`<option>${x}</option>`).join('')}</select><input id="ht" placeholder="Target harian"><button data-hadd="1">+ Tambah</button>`)+unduh('cek')}
  if(wt==='Goals')return menu+kotak('Target',L('goal').map(g=>{const p=Math.max(0,Math.min(100,Math.round((g.kini-g.awal)/((g.akhir-g.awal)||1)*100)||0));return `<p><b>${esc(g.nama)}</b> (${esc(g.kat)}), deadline ${g.tenggat||'-'}<progress value="${p}" max="100" style="width:100%"></progress>${p>=100?'✅ Tercapai':p+'%'}<label>Nilai sekarang<input type="number" step="any" data-goal="${g.id}" value="${esc(g.kini||'')}"></label><button data-del="goal:${g.id}">Hapus</button></p>`}).join('')||'<p>Belum ada target.</p>')+form('goal','Tambah target')+unduh('goal');
  const n=Math.round((Date.parse(s2)-Date.parse(s1))/864e5)+1,a0=plus(s1,-Math.max(n,1)),b0=plus(s1,-1);
- const dalam=(k,a,b)=>L(k).filter(r=>r.date>=a&&r.date<=b).sort((x,y)=>x.date.localeCompare(y.date));
+ const dalam=(k,a,b)=>L(k).filter(r=>(r.sampai||r.date)>=a&&r.date<=b).sort((x,y)=>x.date.localeCompare(y.date));
  const banding=(l,k,fn)=>`<p>${l}: <b>${+fn(dalam(k,s1,s2)).toFixed(1)}</b> <small>(sebelumnya ${+fn(dalam(k,a0,b0)).toFixed(1)})</small></p>`;
  const tot=f=>a=>a.reduce((x,r)=>x+(+r[f]||0),0),avg=f=>a=>rerata(a.map(r=>r[f])),g=(k,f)=>garis(dalam(k,s1,s2).filter(r=>r[f]).map(r=>[r.date,+r[f]]));
  return menu+kotak('Periode',`<div class="chips">${[['Weekly',7],['Monthly',30],['Yearly',365]].map(([l,x])=>`<button data-range="${x}">${l}</button>`).join('')}</div><label>Dari<input type="date" data-s="1" value="${s1}"></label><label>Sampai<input type="date" data-s="2" value="${s2}"></label>`)
@@ -825,7 +860,7 @@ function wellness(){
  +kotak('Hydration',banding('Rata-rata air (ml)','daily',avg('minum'))+banding('Hari target tercapai','daily',a=>a.filter(r=>+r.minum>=(+r.tminum||2000)).length)+g('daily','minum'))
  +kotak('Sleep',banding('Rata-rata durasi (jam)','daily',avg('durasi'))+banding('Rata-rata kualitas (1-5)','daily',avg('mutu'))+g('daily','durasi'))
  +kotak('Habit',banding('Checklist selesai','cek',a=>a.filter(r=>r.status==='Selesai').length)+hb.map(h=>`<p>${esc(h.n)}: ${dalam('cek',s1,s2).filter(r=>r.habit===h.n&&r.status==='Selesai').length}/${n} hari, streak terpanjang ${streak(h.n).best}</p>`).join(''))+unduh('daily,olahraga,makan,tubuh,cek,goal')}
-function infoHari(){const now=new Date(),j=d=>d.toTimeString().slice(0,5),a=L('jadwal'),dekat=a.filter(r=>r.date===today()&&r.time>=j(now)&&r.time<=(now.getHours()>22?'23:59':j(new Date(+now+36e5)))),besok=a.filter(r=>r.date===plus(today(),1)),tg=L('tugas').filter(r=>r.status!=='Selesai'&&r.deadline>=today()).sort((x,y)=>x.deadline.localeCompare(y.deadline))[0],{a:m,b:z}=rm(),h=x=>Math.round((Date.parse(x)-Date.parse(today()))/864e5);
+function infoHari(){const now=new Date(),j=d=>d.toTimeString().slice(0,5),a=L('jadwal'),dekat=a.filter(r=>ada(r,today())&&r.time>=j(now)&&r.time<=(now.getHours()>22?'23:59':j(new Date(+now+36e5)))),besok=a.filter(r=>ada(r,plus(today(),1))),tg=L('tugas').filter(r=>r.status!=='Selesai'&&r.deadline>=today()).sort((x,y)=>x.deadline.localeCompare(y.deadline))[0],{a:m,b:z}=rm(),h=x=>Math.round((Date.parse(x)-Date.parse(today()))/864e5);
  const nm=l=>l.map(r=>esc((r.time||'')+' '+r.judul)).join(', ')||'tidak ada';
  return `<p>⏰ 1 jam ke depan: <b>${nm(dekat)}</b></p><p>📅 Besok: <b>${nm(besok)}</b></p><p>📝 Tugas terdekat: <b>${tg?esc(tg.judul||'Tugas')+' ('+tg.deadline+')':'tidak ada'}</b></p><p>🌙 <b>${h(m)>0?'Ramadan '+h(m)+' hari lagi':h(z)>=0?'Ramadan hari ke-'+(1-h(m)):'Periode Ramadan selesai'}</b></p><p>💚 Sehat hari ini: <b>${sehat()}</b></p>`}
 document.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset;
@@ -902,7 +937,7 @@ function jagaIsian(el){
  const f=el.closest('form');if(!f)return;const k=f.dataset.k,isi=[...f.elements].filter(e=>e.name).map(e=>[e.name,e.value,e.checked,e.type]);
  setTimeout(()=>{const g=lj.querySelector(`form[data-k="${k}"]`);if(!g)return;
   isi.forEach(([n,v,c,t])=>g.querySelectorAll(`[name="${n}"]`).forEach(e=>{if(t==='checkbox'){if(e.value===v)e.checked=c}else e.value=v}));toggle()},0)}
-document.addEventListener('click',e=>{if(e.target.dataset.newdz)jagaIsian(e.target)},true);
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.newdz||d.add||d.kurang)jagaIsian(e.target)},true);
 document.addEventListener('change',e=>{if(e.target.dataset.dz!==undefined)jagaIsian(e.target)},true);
 const opsiAir=()=>({wadah:['Gelas','Tumbler','Botol',...((S.opt||={}).wadah||[])],ukuran:['150','200','250','350','500','600','750','1000',...(S.opt.ukuran||[])]});
 const bacaAir=t=>String(t||'').split('; ').map(x=>x.match(/^(.*) (\d+) ml × (\d+)$/)).filter(Boolean).map(m=>[m[1],m[2],m[3]]);
@@ -927,7 +962,7 @@ document.addEventListener('click',e=>{const t=e.target;if(t.dataset.airplus)t.pr
 function toggle(){lj.querySelectorAll('form').forEach(f=>{const v=n=>f.elements[n]?.value,show=(n,s)=>{const e=f.querySelector(`[data-f=${n}]`);if(e)e.hidden=!s};
  const t=f.elements.date?.value,z=rm().b;show('khatam',t===z);show('zakat',t===z);show('itikaf',t<=z&&t>=plus(z,-9));
  if(f.dataset.k==='karier'){const s=v('status');show('tglapply',v('apply')==='Ya');show('tglpsikotes',s==='Psikotes');show('tglinterview',s==='Interview');show('tgltahap',!TAHAP.slice(0,5).includes(s))}
- show('kerja',v('jtugas')==='Pekerjaan');show('matkul',v('jtugas')==='Kuliah');show('puasa',v('isPuasa')==='Ya');show('sunnah',v('isSunnah')==='Ya');})}
+ show('sampai',v('mode')==='Rentang tanggal');show('kerja',v('jtugas')==='Pekerjaan');show('matkul',v('jtugas')==='Kuliah');show('puasa',v('isPuasa')==='Ya');show('sunnah',v('isSunnah')==='Ya');})}
 const SURAH="Al-Fatihah,Al-Baqarah,Ali 'Imran,An-Nisa',Al-Ma'idah,Al-An'am,Al-A'raf,Al-Anfal,At-Taubah,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra',Al-Kahf,Maryam,Taha,Al-Anbiya',Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Asy-Syu'ara',An-Naml,Al-Qasas,Al-'Ankabut,Ar-Rum,Luqman,As-Sajdah,Al-Ahzab,Saba',Fatir,Yasin,As-Saffat,Sad,Az-Zumar,Gafir,Fussilat,Asy-Syura,Az-Zukhruf,Ad-Dukhan,Al-Jasiyah,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Az-Zariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'ah,Al-Hadid,Al-Mujadalah,Al-Hasyr,Al-Mumtahanah,As-Saff,Al-Jumu'ah,Al-Munafiqun,At-Tagabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqah,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddassir,Al-Qiyamah,Al-Insan,Al-Mursalat,An-Naba',An-Nazi'at,'Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Insyiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Gasyiyah,Al-Fajr,Al-Balad,Asy-Syams,Al-Lail,Ad-Duha,Asy-Syarh,At-Tin,Al-'Alaq,Al-Qadr,Al-Bayyinah,Az-Zalzalah,Al-'Adiyat,Al-Qari'ah,At-Takasur,Al-'Asr,Al-Humazah,Al-Fil,Quraisy,Al-Ma'un,Al-Kausar,Al-Kafirun,An-Nasr,Al-Lahab,Al-Ikhlas,Al-Falaq,An-Nas".split(',');
 const JUZ="1:1,2:142,2:253,3:92,4:24,4:148,5:83,6:111,7:88,8:41,9:94,11:6,12:53,15:2,17:1,18:75,21:1,23:1,25:21,27:60,29:45,33:31,36:22,39:32,41:47,46:1,51:31,58:1,67:1,78:1".split(',').map(x=>x.split(':').map(Number));
 const juzOf=(s,a)=>{const n=SURAH.findIndex(x=>x.toLowerCase()===String(s).trim().toLowerCase())+1;return n?JUZ.filter(([x,y])=>x<n||(x===n&&y<=(+a||1))).length:''};
@@ -979,10 +1014,11 @@ function go(p){page=p;const fin=p==='Keuangan';
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 lj.onchange=e=>{const t=e.target;
  if(t.dataset.dz){dz()[t.dataset.dz].t=t.value;return save()}
- if(t.hasAttribute('data-pick')||(t.name==='date'&&t.value)){pick=t.value||today();return draw()}
+ if(t.hasAttribute('data-pick')||(t.name==='date'&&t.value&&t.form?.dataset.k!=='jadwal')){pick=t.value||today();return draw()}
  toggle()};
 lj.onsubmit=e=>{e.preventDefault();const f=e.target,k=f.dataset.k,r={id:Date.now().toString(36)};
  new FormData(f).forEach((v,n)=>{if(f.querySelector(`[name="${n}"]`).type==='checkbox')(r[n]||=[]).push(v);else r[n]=v});
+ if(k==='jadwal'){if(r.mode==='Rentang tanggal'){if(!r.sampai||r.sampai<r.date)return alert('Isi "Sampai tanggal" yang sama atau sesudah tanggal mulai.')}else delete r.sampai;if(r.warna==='lain')r.warna=r.lain;delete r.lain;delete r.mode;pick=r.date;jEd=''}
  if(r.jtugas)delete r[r.jtugas==='Kuliah'?'kerja':'matkul']; if(r.isPuasa!=='Ya')delete r.puasa; if(r.isSunnah!=='Ya')delete r.sunnah;
                 if(k==='karier'){const o=L(k).find(x=>x.id===r.lama),s=r.hasil&&r.hasil!=='-'?r.hasil:r.status;r.jejak=[...(o?.jejak||[])];if(r.jejak.at(-1)?.s!==s)r.jejak.push({s,d:today()})}
  if(r.lama){S.log[k]=L(k).filter(x=>x.id!==r.lama);r.id=r.lama;delete r.lama;ed=''}
@@ -990,7 +1026,10 @@ lj.onsubmit=e=>{e.preventDefault();const f=e.target,k=f.dataset.k,r={id:Date.now
  L(k).push(r);save();alert('Tersimpan!')};
 lj.onclick=e=>{const d=e.target.dataset;
  if(d.view){view=d.view;draw()}
- if(d.add){const v=prompt('Nama baru:')?.trim();if(v){((S.opt||={})[d.add]||=[]).push(v);save()}}
+ if(d.add){const v=prompt('Nama baru:')?.trim();if(v){const h=(S.optHapus||={})[d.add]||[];S.optHapus[d.add]=h.filter(x=>x!==v);if(!opt(d.add).includes(v))((S.opt||={})[d.add]||=[]).push(v);save()}}
+ if(d.kurang){const k=d.kurang,v=e.target.form.elements[k].value;if(v==='-')return alert('Pilih dulu sumber yang mau dihapus.');
+  if(!confirm(`Hapus "${v}" dari pilihan? Catatan lama tidak berubah.`))return;
+  (S.optHapus||={})[k]=[...(S.optHapus[k]||[]),v];if(S.opt?.[k])S.opt[k]=S.opt[k].filter(x=>x!==v);save()}
  if(d.newdz){const n=prompt('Nama dzikir:')?.trim();if(n){dz().push({n,t:prompt('Bacaannya:')||''});save()}}
  if(d.del&&confirm('Hapus catatan ini?')){const [k,id]=d.del.split(':');S.log[k]=L(k).filter(x=>x.id!==id);save()}
  if(d.start){if(!L('haid').some(x=>x.date===pick))L('haid').push({id:Date.now().toString(36),date:pick,end:''});save()}
@@ -1004,7 +1043,7 @@ async function excel(keys){
  keys.forEach(k=>{const f=k==='karier'?XK:F[k](),ws=wb.addWorksheet(k);
   ws.addRow([`Laporan ${k} Living Journal, ${a} s.d. ${b}`]).font={bold:true,size:14};
   const h=ws.addRow(['Tanggal',...f.map(x=>x[1])]);h.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF33363D'}}});
-  L(k).filter(r=>r.date>=a&&r.date<=b).sort((x,y)=>x.date.localeCompare(y.date)).forEach(r=>ws.addRow([r.date,...f.map(x=>typeof x[0]==='function'?x[0](r):val(r[x[0]]))]));
+  L(k).filter(r=>(r.sampai||r.date)>=a&&r.date<=b).sort((x,y)=>x.date.localeCompare(y.date)).forEach(r=>ws.addRow([r.date,...f.map(x=>typeof x[0]==='function'?x[0](r):val(r[x[0]]))]));
   ws.columns.forEach(c=>{c.width=18;c.alignment={wrapText:true,vertical:'top'}});ws.getCell('A1').alignment={wrapText:false}});
  const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));u.download=`living-journal_${keys[0]}_${a}_${b}.xlsx`;u.click()}
 const old=render;
@@ -1044,6 +1083,7 @@ h2::after{content:" ✨"}
 <style>.tumpuk{position:relative;padding:0 14px 14px 0}.tumpuk::before,.tumpuk::after{content:"";position:absolute;inset:0 14px 14px 0;border:3px solid var(--ink);border-radius:22px;background:#fbe08e;translate:7px 7px}.tumpuk::before{background:#bfe3d0;translate:14px 14px}.tumpuk>.box{position:relative;z-index:1}
 .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kal button{padding:6px 0;min-width:0;line-height:1.1}.kal .on,[data-tab].on{background:#f8db8b}
 .roda{position:relative;width:260px;height:260px;margin:16px auto}.putar{position:absolute;inset:0;border-radius:50%;border:3px solid var(--ink);background:conic-gradient(#d6e3ee 0 90deg,#9db5cb 0 180deg,#f9cfd6 0 270deg,#fbe08e 0);animation:putar 24s linear infinite}.putar i{position:absolute;left:calc(50% - 15px);top:calc(50% - 12px);width:30px;text-align:center;font:700 16px Fredoka}.poros{position:absolute;inset:80px;border-radius:50%;border:3px solid var(--ink);background:var(--cream);display:grid;place-items:center;font:700 26px Fredoka}@keyframes putar{to{rotate:360deg}}</style>
+<style>.garis{display:flex;flex-direction:column;gap:2px;padding:2px 3px 0;min-height:18px}.garis i{display:block;height:5px;border-radius:3px}.garis small{font-size:10px;line-height:1}.warna{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}.warna label{position:relative;display:block}.warna input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.warna i{display:block;height:36px;border-radius:50%;width:36px;margin:auto;border:2px solid #fff;pointer-events:none}.warna input:checked+i{outline:3px solid var(--ink)}.warna input:focus-visible+i{outline:3px dashed var(--ink)}</style>
 <style>.hit{display:flex;gap:6px}.hit input{flex:1;min-width:0;text-align:center}.hit button{min-width:52px;font-size:22px}[data-sub].on{background:#f8db8b}</style>
 <style>#mn [data-go="Career Board"]::before{content:"💼"}[data-kt].on{background:#f8db8b}</style>
 <style>#mn [data-go="My Wellness"]::before{content:"🌿"}[data-wt].on{background:#f8db8b}.grafik{display:flex;align-items:flex-end;gap:2px;height:90px}.grafik i{flex:1;background:#7d9bb5;border-radius:4px 4px 0 0}.titik{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin:8px 0}.titik i{aspect-ratio:1;border-radius:4px;background:#d6e3ee}.titik i.on{background:#7cc4a4}</style>
