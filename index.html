@@ -244,7 +244,7 @@ function pulihkanDari(data,cad){
  let n=0;const hasil=JSON.parse(JSON.stringify(data));
  const gabung=(ada,dari)=>{const id=new Set(ada.map(r=>r.id)),harian=new Set(ada.map(r=>r.date));return ada.concat(dari.a.filter(r=>{const ok=!id.has(r.id)&&!(dari.h&&harian.has(r.date));if(ok)n++;return ok}))};
  hasil.log||={};for(const [k,a] of Object.entries(cad.log||{}))hasil.log[k]=gabung(hasil.log[k]||[],{a,h:['daily','amal','ramadan','mood'].includes(k)});
- hasil.tx=gabung(hasil.tx||[],{a:cad.tx||[]});if(cad.ms){const m=hasil.ms||={P:[],T:[],W:[]};m.T=gabung(m.T,{a:cad.ms.T});cad.ms.P.forEach(x=>{if(!m.P.some(y=>y[0]===x[0]))m.P.push(x)});m.W=[...new Set([...m.W,...cad.ms.W])]}return {hasil,n}}
+ hasil.tx=gabung(hasil.tx||[],{a:cad.tx||[]});for(const [th,v] of Object.entries(cad.road7||{}))if(!(hasil.road7||={})[th]){hasil.road7[th]=v;n++}if(cad.ms){const m=hasil.ms||={P:[],T:[],W:[]};m.T=gabung(m.T,{a:cad.ms.T});cad.ms.P.forEach(x=>{if(!m.P.some(y=>y[0]===x[0]))m.P.push(x)});m.W=[...new Set([...m.W,...cad.ms.W])]}return {hasil,n}}
 const unduhFile=(isi,nm)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([isi]));a.download=nm;a.click()};
 let siapHapus=null;
 async function unduhArsip(){
@@ -764,6 +764,74 @@ function formJadwal(){
  <p class="row" style="justify-content:flex-start"><label><input type="radio" name="warna" value="lain" ${lain?'checked':''}> Warna sendiri</label> <input type="color" name="lain" value="${lain?w:'#1e88e5'}" aria-label="Pilih warna sendiri" oninput="this.form.querySelector('[value=lain]').checked=true"></p>
  <p><button type="button" data-map="1">🔍 Cari tempat di Google Maps</button></p><p><button class="main">Simpan</button>${o.id?' <button type="button" data-jbatal="1">Batal ubah</button>':''}</p></form>`}
 const peta=t=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t)}`;
+let rsub='roda',r7D=null,r7Y=0;
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const BW=['#3f6fd8','#14897f','#7cab3c','#8cbb45','#e0a100','#ee8a2c','#e8503f','#ea4f86','#7a55c7','#8e5cc0','#3d62c4','#14929a'];
+const IK=['💼','🎓','👛','❤️','🕌','👥','📖','🎯','✈️','🏠','🎨','📌'];
+function r7Contoh(th){
+ const kat=['Karier','Pendidikan','Keuangan','Kesehatan','Spiritual','Relasi Sosial','Self Growth & Happiness'].map((n,i)=>({id:'c'+i,i:IK[i],n}));
+ const b=[['Fondasi & Perencanaan',[0,`Membuat rencana kerja dan target karier tahun ${th}.`],[2,'Membuat anggaran keuangan dan mulai menabung secara rutin.']],
+ ['Kebiasaan Sehat & Produktif',[3,'Mulai olahraga rutin (min. 3x/minggu).'],[6,'Membaca minimal 1 buku.']],
+ ['Belajar & Pengembangan Diri',[1,'Mengikuti kursus online (min. 1 kursus selesai).'],[4,'Meningkatkan kualitas ibadah dan doa (lebih konsisten).']],
+ ['Pengembangan Karier & Pendidikan',[0,'Mengembangkan skill yang mendukung karier (mis. bahasa, teknologi).'],[1,'Menyelesaikan tugas/target pendidikan (mis. artikel, laporan, dll).']],
+ ['Keuangan & Perencanaan',[2,'Meningkatkan tabungan (mencapai target bulanan).'],[2,'Mulai investasi (mis. reksa dana/saham/emas).']],
+ ['Relasi & Keluarga',[5,'Menghabiskan waktu berkualitas dengan keluarga (min. 1x/bulan).'],[5,'Bertemu atau berkomunikasi dengan teman dekat (min. 1x/bulan).']],
+ ['Kesehatan & Kesejahteraan',[3,'Menjaga pola makan sehat (min. 80% konsisten).'],[3,'Tidur cukup (7–8 jam per malam).']],
+ ['Pencapaian & Produktivitas',[0,'Mencapai target karier (mis. proyek selesai, sertifikasi, atau pencapaian lainnya).'],[1,'Menyelesaikan kursus/pelatihan (min. 1 selesai).']],
+ ['Spiritual & Refleksi',[4,'Melakukan evaluasi diri (refleksi 9 bulan pertama).'],[4,'Meningkatkan kualitas spiritual (mis. kajian, doa, sedekah).']],
+ ['Pengembangan Diri & Pengalaman Baru',[6,'Mencoba hal baru (hobi, tempat, atau pengalaman baru).'],[6,'Membaca minimal 2 buku (total tahun min. 12 buku).']],
+ ['Kontribusi & Hubungan',[5,'Melakukan kebaikan/kontribusi (mis. volunteer, sedekah, membantu orang).'],[5,'Memperdalam hubungan dengan orang terdekat.']],
+ ['Refleksi & Rencana Baru',[1,`Mengevaluasi pencapaian target tahun ${th}.`],[4,'Merayakan pencapaian (me time / reward).'],[2,`Membuat rencana dan target untuk tahun ${th+1}.`]]];
+ return {kat,bulan:b.map(([fokus,...t],m)=>({fokus,t:t.map(([k,teks],i)=>({id:m+'-'+i,k:'c'+k,teks}))})),ingat:['Evaluasi setiap bulan','Rayakan pencapaian kecil','Sesuaikan rencana jika perlu','Jaga keseimbangan hidup']}}
+const r7Data=()=>(S.road7||{})[rTh]||r7Contoh(rTh);
+const r7Kat=(d,id)=>d.kat.find(k=>k.id===id)||{i:'📌',n:'Lainnya'};
+const r7Hitung=d=>{const a=d.bulan.flatMap(b=>b.t),h=d.kat.map(k=>[k,a.filter(t=>t.k===k.id).length]),lain=a.length-h.reduce((n,x)=>n+x[1],0);if(lain)h.push([{i:'📌',n:'Lainnya'},lain]);return {total:a.length,h}};
+function r7Lihat(){
+ const d=r7Data(),{total,h}=r7Hitung(d);let no=0;
+ const ringkas=j=>`<div class="box"><h3 class="r7t">${j}</h3><div class="r7kat">${h.map(([k,n])=>`<div><span>${k.i}</span><b>${esc(k.n)}</b><small>${n} target</small></div>`).join('')}</div></div>`;
+ return `<div class="r7head"><h2>Personal Life Roadmap ${rTh}</h2><p><b>${total} Target Kehidupan Pribadi Selama 1 Tahun</b></p><small>Dibagi dalam 12 Bulan (Januari–Desember ${rTh})</small></div>
+ <p class="row" style="justify-content:flex-start"><button type="button" class="main" data-r7="edit">✏️ Edit roadmap</button> <button type="button" data-r7="xl">⬇️ Unduh Excel</button></p>
+ ${ringkas(`Kategori Target (${d.kat.length} Aspek)`)}
+ <div class="r7grid">${d.bulan.map((b,m)=>`<div class="r7b" style="--c:${BW[m]}"><header><b>${BLN[m].slice(0,3).toUpperCase()}</b><span>Fokus: ${esc(b.fokus)}</span></header>${b.t.map(t=>`<p><span>${r7Kat(d,t.k).i}</span><span><b>${++no}.</b> ${esc(t.teks)}</span></p>`).join('')||'<p>Belum ada target.</p>'}</div>`).join('')}</div>
+ ${ringkas(`Ringkasan ${total} Target per Kategori`)}
+ <div class="box" style="background:#fff3cf"><h3>💡 Reminder</h3>${d.ingat.map(x=>`<p>✓ ${esc(x)}</p>`).join('')||'<p>Belum ada reminder.</p>'}</div>`}
+function r7Edit(){
+ const d=r7D,x=(a,l)=>`<button type="button" data-r7="${a}" aria-label="${l}">✕</button>`;
+ const aksi=`<p class="row" style="justify-content:flex-start"><button type="button" class="main" data-r7="simpan">💾 Simpan roadmap</button> <button type="button" data-r7="batal">Batal</button></p>`;
+ return `<div class="box"><h2>Edit roadmap ${rTh}</h2><p>Perubahan baru tersimpan setelah menekan "Simpan roadmap".</p>${aksi}<p><button type="button" data-r7="kosong">Kosongkan semua target</button></p></div>
+ <div class="box"><h3>Kategori / aspek</h3>${d.kat.map((k,i)=>`<div class="r7baris"><select data-f7="kat.${i}.i" aria-label="Ikon">${IK.map(v=>`<option ${v===k.i?'selected':''}>${v}</option>`).join('')}</select><input data-f7="kat.${i}.n" value="${esc(k.n)}" aria-label="Nama kategori">${x('hkat:'+i,'Hapus kategori')}</div>`).join('')}<button type="button" data-r7="tkat">+ Tambah kategori</button></div>
+ ${d.bulan.map((b,m)=>`<div class="r7b" style="--c:${BW[m]}"><header><b>${BLN[m].slice(0,3).toUpperCase()}</b><span>${BLN[m]}</span></header><div style="padding:10px"><label>Fokus bulan ini<input data-f7="bulan.${m}.fokus" value="${esc(b.fokus)}"></label>${b.t.map((t,i)=>`<div class="r7target"><div class="r7baris"><select data-f7="bulan.${m}.t.${i}.k" aria-label="Kategori">${[...d.kat,...(d.kat.some(k=>k.id===t.k)?[]:[{id:t.k,i:'📌',n:'Lainnya'}])].map(k=>`<option value="${k.id}" ${k.id===t.k?'selected':''}>${k.i} ${esc(k.n)}</option>`).join('')}</select>${x(`htar:${m}:${i}`,'Hapus target')}</div><textarea data-f7="bulan.${m}.t.${i}.teks" rows="2" aria-label="Isi target" placeholder="Tulis targetmu">${esc(t.teks)}</textarea></div>`).join('')}<button type="button" data-r7="ttar:${m}">+ Tambah target</button></div></div>`).join('')}
+ <div class="box"><h3>💡 Reminder</h3>${d.ingat.map((v,i)=>`<div class="r7baris"><input data-f7="ingat.${i}" value="${esc(v)}" aria-label="Reminder">${x('hing:'+i,'Hapus reminder')}</div>`).join('')}<button type="button" data-r7="ting">+ Tambah reminder</button>${aksi}</div>`}
+async function r7Excel(){
+ if(!window.ExcelJS)try{await new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';x.onload=ok;x.onerror=()=>{x.remove();no()};document.head.append(x)})}catch(e){return alert('Cek internet lalu coba lagi.')}
+ const d=r7Data(),{total,h}=r7Hitung(d),wb=new ExcelJS.Workbook(),garis={style:'thin',color:{argb:'FFB9CAD8'}};
+ const lembar=(nama,judul,kepala,lebar,baris)=>{const ws=wb.addWorksheet(nama,{views:[{state:'frozen',ySplit:3}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  ws.columns=lebar.map(width=>({width}));ws.addRow([judul]).font={bold:true,size:15};ws.addRow([]);
+  const rapi=r=>r.eachCell({includeEmpty:true},c=>{c.border={top:garis,bottom:garis,left:garis,right:garis};c.alignment={wrapText:true,vertical:'top'}});
+  const k=ws.addRow(kepala);rapi(k);k.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F2A63'}}});
+  baris.forEach(v=>rapi(ws.addRow(v)));return ws};
+ let no=0;
+ lembar('Roadmap',`Personal Life Roadmap ${rTh}: ${total} target`,['No','Bulan','Fokus','Kategori','Target'],[6,14,34,26,70],d.bulan.flatMap((b,m)=>(b.t.length?b.t:[null]).map(t=>[t?++no:'',BLN[m],b.fokus,t?r7Kat(d,t.k).n:'',t?t.teks:''])));
+ lembar('Ringkasan Kategori',`Ringkasan target per kategori ${rTh}`,['Kategori','Jumlah target'],[34,18],[...h.map(([k,n])=>[k.n,n]),['Total',total]]).lastRow.font={bold:true};
+ lembar('Reminder',`Reminder ${rTh}`,['No','Reminder'],[6,60],d.ingat.map((v,i)=>[i+1,v]));
+ const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));u.download=`roadmap_${rTh}.xlsx`;u.click()}
+document.addEventListener('input',e=>{const f=e.target.dataset.f7;if(!f||!r7D)return;const k=f.split('.'),akhirK=k.pop();k.reduce((o,x)=>o[x],r7D)[akhirK]=e.target.value});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.rsub){rsub=t.dataset.rsub;return draw()}
+ if(!t.dataset.r7)return;const [a,i,j]=t.dataset.r7.split(':'),id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ if(a==='xl')return r7Excel();
+ if(a==='edit'){r7D=JSON.parse(JSON.stringify(r7Data()));r7Y=rTh;draw();return window.scrollTo(0,0)}
+ if(!r7D)return;
+ if(a==='batal'){if(!confirm('Batalkan perubahan yang belum disimpan?'))return;r7D=null}
+ else if(a==='simpan'){r7D.bulan.forEach(b=>b.t=b.t.filter(x=>x.teks.trim()));r7D.ingat=r7D.ingat.filter(x=>x.trim());r7D.kat=r7D.kat.filter(x=>x.n.trim());(S.road7||={})[r7Y]=r7D;r7D=null;save();alert('Roadmap tersimpan!');return window.scrollTo(0,0)}
+ else if(a==='kosong'){if(!confirm('Kosongkan semua target dan fokus bulanan?'))return;r7D.bulan.forEach(b=>{b.fokus='';b.t=[]})}
+ else if(a==='tkat')r7D.kat.push({id:id(),i:'🎯',n:'Kategori baru'});
+ else if(a==='hkat'){if(!confirm('Hapus kategori ini? Targetnya tetap ada sebagai "Lainnya".'))return;r7D.kat.splice(+i,1)}
+ else if(a==='ttar')r7D.bulan[i].t.push({id:id(),k:r7D.kat[0]?.id||'',teks:''});
+ else if(a==='htar')r7D.bulan[i].t.splice(+j,1);
+ else if(a==='ting')r7D.ingat.push('');
+ else if(a==='hing')r7D.ingat.splice(+i,1);
+ draw()});
 function schedule(){
  const all=[...L('jadwal')].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const acara=r=>`<div class="tx"><span style="border-left:10px solid ${warnaJ(r)};padding-left:8px"><b>${r.date}${r.sampai?' s.d. '+r.sampai:''} ${esc(r.time||'')}</b> ${esc(r.judul||'')}${r.tempat?`<br><a href="${peta(r.tempat)}" target="_blank" rel="noopener">📍 ${esc(r.tempat)}</a>`:''}</span><span><button data-jubah="${r.id}">Ubah</button> <button data-del="jadwal:${r.id}">Hapus</button></span></div>`;
@@ -779,8 +847,10 @@ function schedule(){
   for(let i=1;i<=new Date(y,m,0).getDate();i++){const d=bl+'-'+String(i).padStart(2,'0'),e=all.filter(r=>ada(r,d));
    cal+=`<button data-day="${d}" class="${d===pick?'on':''}" title="${esc(e.map(r=>r.judul||'').join(', '))}">${i}<span class="garis">${e.slice(0,4).map(r=>`<i style="background:${warnaJ(r)}"></i>`).join('')}${e.length>4?'<small>+'+(e.length-4)+'</small>':''}</span></button>`}
   return menu+`<div class="tumpuk"><div class="box"><h2>${new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</h2>${tgl}<div class="kal">${['S','S','R','K','J','S','M'].map(x=>`<b>${x}</b>`).join('')}${cal}</div></div></div><div class="box"><h2>Tanggal ${pick}</h2>${daftar(all.filter(r=>ada(r,pick)))}</div><div class="box"><h2>Acara bulan ini</h2>${daftar(all.filter(r=>r.date<=bl+'-31'&&akhir(r)>=bl+'-01'))}</div>`+tambah()+xl}
- if(tab==='Roadmap'){const rd=L('road').filter(r=>+r.tahun===rTh),q=['Q1','Q2','Q3','Q4'];
-  return menu+`<div class="box"><h2>Roda Tahun</h2><label>Tahun<input type="number" data-th value="${rTh}"></label><div class="roda"><div class="putar">${q.map((x,i)=>`<i style="transform:rotate(${i*90+45}deg) translateY(-95px)">${x}</i>`).join('')}</div><div class="poros">${rTh}</div></div>${q.map(x=>`<div class="box"><b>${x}</b>${rd.filter(r=>r.kuartal===x).map(r=>`<div class="tx"><span>${esc(r.target||'')}</span><button data-del="road:${r.id}">Hapus</button></div>`).join('')||'<p>Belum ada target.</p>'}</div>`).join('')}</div>`+form('road','Tambah target').replace('name="tahun" type="number" step="any" value=""',`name="tahun" type="number" value="${rTh}" required`)+xl}
+ if(tab==='Roadmap'){const sm=menu+`<div class="chips">${[['roda','🎡 Roda Tahun'],['aspek','🎯 7 Aspek']].map(([v,n])=>`<button data-rsub="${v}" class="${v===rsub?'on':''}">${n}</button>`).join('')}</div>`;
+  if(rsub==='aspek'){if(r7D&&r7Y!==rTh)r7D=null;return sm+`<div class="box"><label>Tahun<input type="number" data-th value="${rTh}"></label></div>`+(r7D?r7Edit():r7Lihat())}
+  const rd=L('road').filter(r=>+r.tahun===rTh),q=['Q1','Q2','Q3','Q4'];
+  return sm+`<div class="box"><h2>Roda Tahun</h2><label>Tahun<input type="number" data-th value="${rTh}"></label><div class="roda"><div class="putar">${q.map((x,i)=>`<i style="transform:rotate(${i*90+45}deg) translateY(-95px)">${x}</i>`).join('')}</div><div class="poros">${rTh}</div></div>${q.map(x=>`<div class="box"><b>${x}</b>${rd.filter(r=>r.kuartal===x).map(r=>`<div class="tx"><span>${esc(r.target||'')}</span><button data-del="road:${r.id}">Hapus</button></div>`).join('')||'<p>Belum ada target.</p>'}</div>`).join('')}</div>`+form('road','Tambah target').replace('name="tahun" type="number" step="any" value=""',`name="tahun" type="number" value="${rTh}" required`)+xl}
  if(tab==='Tugas'){const t=[...L('tugas')].sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9'));
   return menu+form('tugas','Tambah tugas').replace('>Tanggal<','>Tanggal diberikan<')+`<div class="box"><h2>Daftar tugas</h2>${t.map(r=>`<div class="tx"><span><b>${esc(r.judul||'Tugas')}</b><br><small>${esc(r.jtugas)}: ${esc(r.kerja||r.matkul||'')}. Diberikan ${r.date}, deadline ${r.deadline||'-'}<br>Diserahkan ke: ${esc(r.serah||'-')}</small></span><span><label><input type="checkbox" data-done="${r.id}" ${r.status==='Selesai'?'checked':''}> Selesai</label><button data-del="tugas:${r.id}">Hapus</button></span></div>`).join('')||'<p>Belum ada tugas.</p>'}</div>`+xl}
  return menu}
@@ -1084,6 +1154,11 @@ h2::after{content:" ✨"}
 .kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kal button{padding:6px 0;min-width:0;line-height:1.1}.kal .on,[data-tab].on{background:#f8db8b}
 .roda{position:relative;width:260px;height:260px;margin:16px auto}.putar{position:absolute;inset:0;border-radius:50%;border:3px solid var(--ink);background:conic-gradient(#d6e3ee 0 90deg,#9db5cb 0 180deg,#f9cfd6 0 270deg,#fbe08e 0);animation:putar 24s linear infinite}.putar i{position:absolute;left:calc(50% - 15px);top:calc(50% - 12px);width:30px;text-align:center;font:700 16px Fredoka}.poros{position:absolute;inset:80px;border-radius:50%;border:3px solid var(--ink);background:var(--cream);display:grid;place-items:center;font:700 26px Fredoka}@keyframes putar{to{rotate:360deg}}</style>
 <style>.garis{display:flex;flex-direction:column;gap:2px;padding:2px 3px 0;min-height:18px}.garis i{display:block;height:5px;border-radius:3px}.garis small{font-size:10px;line-height:1}.warna{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}.warna label{position:relative;display:block}.warna input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.warna i{display:block;height:36px;border-radius:50%;width:36px;margin:auto;border:2px solid #fff;pointer-events:none}.warna input:checked+i{outline:3px solid var(--ink)}.warna input:focus-visible+i{outline:3px dashed var(--ink)}</style>
+<style>[data-rsub].on{background:#f8db8b}.r7head{background:#0f1c5c;color:#fff;border-radius:22px;padding:16px;text-align:center}.r7head h2,.r7head p{margin:0 0 6px}.r7head b{color:#ffd84d}.r7t{text-align:center;margin-top:0}
+.r7kat{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;text-align:center}.r7kat div{display:flex;flex-direction:column;align-items:center}.r7kat span{font-size:28px}
+.r7grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px}.r7b{background:#fffdfa;border:2px solid var(--c);border-radius:18px;overflow:hidden;min-width:0;margin-bottom:12px}.r7grid .r7b{margin:0}
+.r7b header{display:flex;flex-wrap:nowrap;flex-direction:row;justify-content:flex-start;align-items:stretch;text-align:left;margin:0;padding:0;background:color-mix(in srgb,var(--c) 18%,#fff);color:#1d2140;font-weight:700}.r7b header b{flex:none;background:var(--c);color:#fff;padding:12px;font-size:20px;display:grid;place-items:center;min-width:64px}.r7b header span{padding:8px 10px;align-self:center}
+.r7b p{display:flex;gap:8px;margin:10px;overflow-wrap:anywhere}.r7baris{display:flex;gap:6px;align-items:center;margin:6px 0}.r7baris input,.r7baris select{flex:1;min-width:0}.r7baris [data-f7$=".i"]{flex:0 0 70px}.r7baris button{flex:none}.r7target{border-top:2px dashed #d6e3ee;padding-top:6px;margin:8px 0}.r7target textarea,.r7b label input{width:100%;font-size:16px}</style>
 <style>.hit{display:flex;gap:6px}.hit input{flex:1;min-width:0;text-align:center}.hit button{min-width:52px;font-size:22px}[data-sub].on{background:#f8db8b}</style>
 <style>#mn [data-go="Career Board"]::before{content:"💼"}[data-kt].on{background:#f8db8b}</style>
 <style>#mn [data-go="My Wellness"]::before{content:"🌿"}[data-wt].on{background:#f8db8b}.grafik{display:flex;align-items:flex-end;gap:2px;height:90px}.grafik i{flex:1;background:#7d9bb5;border-radius:4px 4px 0 0}.titik{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin:8px 0}.titik i{aspect-ratio:1;border-radius:4px;background:#d6e3ee}.titik i.on{background:#7cc4a4}</style>
